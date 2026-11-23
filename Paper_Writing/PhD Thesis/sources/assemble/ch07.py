@@ -9,7 +9,7 @@ port.PRE = 'ch7'
 # Chapter 9. Draft_14 labels (sec:minimality, eq:d_law, ...) gain the ch7
 # prefix automatically; a reference to a label that now lives in another
 # chapter is retargeted with an explicit sub (a two-colon label is left
-# alone by the prefixing). \prelim{} numbers stay blue until the 10^4 runs.
+# alone by the prefixing). Draft_14 has no \prelim{} numbers left (10^4 swap, 2026-11-20).
 
 DG = ('Section~\\ref{sec:dg_example}', 'Section~\\ref{sec:ch3:dg_example}')
 FIT = ('Section~\\ref{sec:dg_example}', 'Section~\\ref{sec:ch7:fit_check}')
@@ -199,7 +199,7 @@ T(r"""
 FIG('\\caption{Downstream-saddle success of both trackers from the seven starts of',
     'noise_seven_starts_col_d14.png', 'ch7_noise_seven_starts.png', '0.65\\textwidth'),
 P('sep', 'Both primitives sweep measurement and position noise separately from the',
-  end='and \\prelim{84}\\% of trials without changing success.',
+  end='and \\rev{85}\\% of trials without changing success.',
   subs=[FIT]),
 T(r"""
 \subsection{Behavior Under a Rotating Observer}

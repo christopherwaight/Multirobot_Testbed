@@ -7,15 +7,23 @@ Exposes the FAISS vector store as tools that Claude can call.
 import os
 import sys
 from mcp.server.fastmcp import FastMCP
-from retrieval import PaperSearchEngine
 
 # Initialize MCP server
 mcp = FastMCP("paper-search")
 
-# Load search engine once at startup
 STORE_DIR = os.environ.get("PAPER_STORE_DIR", "./vector_store")
-print(f"Initializing with vector store: {STORE_DIR}", file=sys.stderr)
-engine = PaperSearchEngine(vector_store_dir=STORE_DIR)
+_engine = None
+
+
+def get_engine():
+    # Loading takes about 20 s, longer than the client's connect timeout,
+    # so the engine is built on the first tool call instead of at import.
+    global _engine
+    if _engine is None:
+        from retrieval import PaperSearchEngine
+        print(f"Initializing with vector store: {STORE_DIR}", file=sys.stderr)
+        _engine = PaperSearchEngine(vector_store_dir=STORE_DIR)
+    return _engine
 
 
 @mcp.tool()
@@ -41,7 +49,7 @@ def search_papers(query: str, top_k: int = 8) -> str:
     # Cap top_k to avoid overwhelming Claude's context
     top_k = min(top_k, 15)
 
-    results = engine.search(query, top_k=top_k)
+    results = get_engine().search(query, top_k=top_k)
 
     # Format results for Claude
     formatted = []
@@ -68,11 +76,12 @@ def list_papers() -> str:
     Returns:
         Formatted list of all papers in the database
     """
-    filenames = sorted(set(c["filename"] for c in engine.chunks))
+    chunks = get_engine().chunks
+    filenames = sorted(set(c["filename"] for c in chunks))
 
     # Build title mapping
     titles = {}
-    for c in engine.chunks:
+    for c in chunks:
         if c["filename"] not in titles:
             titles[c["filename"]] = c.get("title", "Unknown")
 
@@ -101,7 +110,7 @@ def paper_sections(filename: str) -> str:
     sections = []
     seen = set()
 
-    for c in engine.chunks:
+    for c in get_engine().chunks:
         if c["filename"] == filename and c.get("section"):
             if c["section"] not in seen:
                 sections.append(c["section"])

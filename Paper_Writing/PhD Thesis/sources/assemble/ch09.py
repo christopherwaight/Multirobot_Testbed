@@ -31,7 +31,7 @@ P('sys', 'Several limitations constrain the current implementation and experimen
         ('the curvature term of (\\ref{eq:bound})', 'the curvature term of (\\ref{eq:ch6:bound})'),
         ('(Section~\\ref{sec:hw_testbed})', '(Section~\\ref{sec:ch2:testbed})'),
         ('(Section~II-B)', '(Section~\\ref{sec:ch6:estimation})'),
-        ('Section~IV probes', 'Section~\\ref{sec:ch6:sim_attraction} probes')]),
+        ('Section~IV tests', 'Section~\\ref{sec:ch6:sim_attraction} tests')]),
 
 T(r"""
 % New text. What the fitted robot model still misses (Chapter 6).

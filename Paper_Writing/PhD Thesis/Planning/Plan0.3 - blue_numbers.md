@@ -11,3 +11,5 @@ Date: 2026-11-19. Every `\prelim{}` number in the thesis, by chapter. Chapter 7 
 Values 4.4, 5.6, 60: the 4.4 and 5.6 times of Sec. 8.4 (Draft 14 Sec. IV-C, measurement noise, above the origin) and the 60% of Table 8.3 (Draft 14 Sec. IV-C, neither tracker keeps the straddle above 60% at sigma_uv = 0.01).
 
 Total in chapters: 86.
+
+**Resolved 2026-11-20:** Draft_14 `\prelim` numbers were swapped to `\rev` (10^4); the ch07 numbers update by the port, the ch08 hand-copied numbers are now 4.4 to 5.7 and 62. Thesis rebuilt, no blue left.

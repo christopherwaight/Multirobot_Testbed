@@ -38,7 +38,7 @@ given. Robot model "2026" is `experiments/_mc_common.ROBOT_2026`.
 
 | Number | Where | Source |
 |---|---|---|
-| g_perp 1 vs 0.5 retention differs by at most 2.3 points | IV-C (planned) | `experiments/draft14/outputs/pilot_gperp.csv`, 2026 rows, S3/S6 at sigma 0.002/0.005 |
+| g_perp 1 vs 0.5 retention differs by at most 1.3 points (was 2.3 at 1000 trials) | IV-C | `experiments/draft14/outputs/pilot_gperp_10k.csv`, 2026 rows, S3/S6 at sigma 0.002/0.005, 10^4 trials per noisy cell |
 
 ## Section V (ocean)
 
@@ -55,29 +55,30 @@ given. Robot model "2026" is `experiments/_mc_common.ROBOT_2026`.
 
 | Number | Where | Source |
 |---|---|---|
-| 8000 starts per tracker, 0.1 cells | Fig. 5 caption | `experiments/outputs/mc_zone/zone_trials_d14.csv` (mc_zone_of_convergence.py --trials 8000 --robot 2026 --tag _d14) |
-| >= 90 % out to 0.40 (D 0.40, s1 0.45) near y = 0; 0.25 at \|y\| = 0.2 | IV-B | `experiments/draft14/outputs/zone_d14_summary.txt` |
+| 10^4 starts per tracker, 0.1 cells (was 8000) | Fig. 5 caption | `experiments/outputs/mc_zone/zone_trials_d14_10k.csv` (mc_zone_of_convergence.py --trials 10000 --robot 2026 --tag _d14_10k) |
+| >= 90 % out to 0.40 (D 0.40, s1 0.45) near y = 0; 0.25 at \|y\| = 0.2 (unchanged at 10^4) | IV-B | recomputed 2026-11-20 from `zone_trials_d14_10k.csv` with the same |x| bins of 0.05 as `experiments/draft14/outputs/zone_d14_summary.txt` (which reproduced exactly on the 8000-trial file) |
 
-## Section IV-C (noise, 2026 model, 1000 trials per cell)
+## Section IV-C (noise, 2026 model, 10^4 trials per cell)
 
-Sources: `experiments/outputs/mc_noise_both/noise_both_S<i>_d14.csv`, radius cells `noise_both_S3_r050.csv`, `S4_r050`, `S3_r1125`, `S4_r1125`; summary `experiments/draft14/outputs/noise_d14_summary.txt` (log-interpolated 50 % crossings); mechanism `experiments/outputs/mc_mechanism/d_fallback_d14.csv`, `s1_reversal_d14.csv`, `s1_hazard_d14.csv` (2000 trials per start).
+Replaced the 1000-trial numbers on 2026-11-20 after the overnight run (`overnight_runs.txt`, finished 13:06).
+Sources: `experiments/outputs/mc_noise_both/noise_both_S<i>_d14_10k.csv`, radius cells `noise_both_S3_r050_10k.csv`, `S4_r050_10k`, `S3_r1125_10k`, `S4_r1125_10k`; summary `experiments/draft14/outputs/noise_summary_10k.txt` (log-interpolated 50 % crossings); mechanism `experiments/outputs/mc_mechanism/d_fallback_d14.csv`, `s1_reversal_d14.csv`, `s1_hazard_d14.csv` (10^4 trials per start; the 2000-trial copies are in `mc_mechanism/n2000/`). The 1000-trial values are in the right-hand column for comparison.
 
-| Number | Source detail |
-|---|---|
-| 1000 trials per point | run_noise_sweeps.sh |
-| 60 % (max retention at sigma_uv 0.01, any start) | S5 D 60.2 % |
-| 5.0, 4.7 (D sigma50 ratio rho 0.05 to 0.075, S3, S4) | 0.00832/0.00167, 0.00934/0.00198 |
-| D never below 50 % at rho 0.1125 | S3_r1125, S4_r1125 D rows |
-| 2.6 (s1 sigma50 ratio rho 0.075 to 0.1125) | 0.00395/0.00152, 0.00707/0.00270 |
-| 4.4 to 5.6, 3.5, 1.3 to 1.5 (sigma_uv ratios) | S1 4.43, S2 5.56, S3 5.47, S4 3.45, S6 1.45, S7 1.25 |
-| 2.8 to 4.9, 1.3 to 1.4 (sigma_p ratios) | S1 3.44, S2 4.05, S3 4.85, S4 2.81; S6 1.39, S7 1.34 |
-| curves cross near 0.005 (S6, S7) | retention D/s1 at 0.004: 47.9/40.3, 53.9/42.2; at 0.006: 16.5/27.6, 24.0/29.2 |
-| 2.3 points (g_perp halved) | `experiments/draft14/outputs/pilot_gperp.csv` |
-| 96 to 100 % of s1 misses end at p2* (sigma 0.002) | s1_reversal_d14 failures_at_top 0.958 to 0.996 |
-| 0.13 vs 0.002 to 0.004 reversal hazard | s1_hazard_d14 (0.4-0.5 bin 0.134; -0.1 to 0.2 bins 0.0024 to 0.0041) |
-| (cut for length) 77 %, 33 % (S5, sigma 0.01, s1); 16 points (D success minus retention) | noise_both_S5_d14; not in the final text |
-| 95, 86, 32, 38, 85, 81 (S6, S7 definite Hessian at sigma 0.005) | d_fallback_d14 |
-| 75, 84 (S1, S2) | d_fallback_d14 |
+| Number | Source detail (10^4) | Was (1000 or 2000) |
+|---|---|---|
+| 10^4 trials per point | run_overnight.sh | 1000 |
+| 62 % (max retention at sigma_uv 0.01, any start) | S5 D 61.7 % | 60 |
+| 5.1, 5.1 (D sigma50 ratio rho 0.05 to 0.075, S3, S4) | 5.14, 5.11 | 5.0, 4.7 |
+| D never below 50 % at rho 0.1125 | S3_r1125, S4_r1125 D rows (nan) | same |
+| 2.6 (s1 sigma50 ratio rho 0.075 to 0.1125) | S3 2.63, S4 2.64 | 2.6 |
+| 4.4 to 5.7, 3.7, 1.3 to 1.4 (sigma_uv ratios) | S1 4.42, S2 5.66, S3 5.48, S4 3.66, S6 1.44, S7 1.31 | 4.4 to 5.6, 3.5, 1.3 to 1.5 |
+| 2.6 to 4.6, 1.4 (sigma_p ratios) | S1 3.40, S2 4.03, S3 4.58, S4 2.64; S6 1.38, S7 1.36 | 2.8 to 4.9, 1.3 to 1.4 |
+| curves cross near 0.005 (S6, S7) | log-linear crossings 0.0046 (S6), 0.0049 (S7); retention D/s1 at 0.004: 47.7/38.3, 53.8/42.2; at 0.006: 14.9/26.9, 23.0/29.3 | same |
+| 1.3 points (g_perp halved) | `experiments/draft14/outputs/pilot_gperp_10k.csv`, max change in s1 retention (success changes by at most 0.35) | 2.3 |
+| 96 to 99 % of s1 misses end at p2* (sigma 0.002) | s1_reversal_d14 failures_at_top 0.961 to 0.986 | 96 to 100 |
+| 0.14 vs 0.002 to 0.004 reversal hazard | s1_hazard_d14 (0.4-0.5 bin 0.137; -0.2 to 0.2 bins 0.0025 to 0.0039) | 0.13 |
+| (cut for length) 77 %, 33 % (S5, sigma 0.01, s1); 16 points (D success minus retention) | noise_both_S5_d14; not in the final text, not re-run at 10^4 | |
+| 95, 87, 33, 40, 80, 81 (S6, S7 definite Hessian at sigma 0.005) | d_fallback_d14: p_fallback_pre, success_given_fallback, success_given_no_fallback | 95, 86, 32, 38, 85, 81 |
+| 75, 85 (S1, S2) | d_fallback_d14 p_fallback_pre 0.7535, 0.8462 | 75, 84 |
 
 ## Section IV-D (rotating observer, 2026 model, 10^4 trials per frame)
 
@@ -94,19 +95,21 @@ Source: `experiments/outputs/oecs/objectivity_rotating_summary_d14.csv`, log `ex
 
 ## Section IV-E (beyond the steady gyre, 2026 model, noise-free)
 
-Sources: `experiments/unsteady_dg/outputs/trials_d14.csv` (time-periodic, 500 per start), `bent_d14.csv` (300 per start, with own-trench scoring), `bickley_d14.csv` (500 per start), `path_ratio_d14.csv` (50 per start); summary `experiments/draft14/outputs/beyond_summary.txt`.
+Replaced the reduced-run numbers on 2026-11-20 after the overnight run. Sources: `experiments/unsteady_dg/outputs/trials_d14_10k.csv` (time-periodic), `bent_d14_10k.csv` (with own-trench scoring), `bickley_d14_10k.csv`, `path_ratio_d14_10k.csv`, each 10^4 trials per start (70000 per cell); summary `experiments/draft14/outputs/beyond_summary_10k.txt`. Earlier values were 500 per start (300 on the bent gyre) and 50 per start for the ratio column, in `beyond_summary.txt`.
+
+Changes at 10^4: eps = 0.25 row 41/62, 13/15, 0.10/0.20 became 40/62, 12/15, 0.09/0.19; bent delta = 0.2 s1 success 62 became 61; Bickley ratio 0.61/0.60 became 0.61/0.62. All other cells kept their rounded values.
 
 | Number | Source detail |
 |---|---|
-| Table II rates | beyond_summary.txt (pooled success, retained, retained_own, reversal) |
-| Table II ratios | path_ratio_d14 medians; steady from the eps = 0 rows (0.006, 0.023) |
+| Table II rates | beyond_summary_10k.txt (pooled success, retained, retained_own, reversal) |
+| Table II ratios | path_ratio_d14_10k medians; steady from the eps = 0 rows (0.006, 0.024) |
 | trench offsets 0.041, 0.078 (D), 0.085, 0.155 (s1); separatrix speeds 0.063, 0.157 | field-only, from the Nov 6 notes (Proposal_for_edits.pdf, Table N1; `trench_offset.py`, `fig_notes.py`); independent of the robot model |
-| 70 vs 29 % (s1 own vs separatrix retention, delta 0.1) | bent_d14 |
-| 97, 29 to 67, 9 (retention by ratio band) | Table II |
-| 0.007 (Bickley s1 end offset from its trench) | beyond_summary.txt |
-| 61 %, all losses within 0.1 of the crest (TP eps 0.1, s1) | beyond_summary.txt (1220 trials, 100 %) |
+| 70 vs 29 % (s1 own vs separatrix retention, delta 0.1) | bent_d14_10k: 69.6, 28.5 |
+| 97, 29 to 67, 9 (retention by ratio band) | Table II (97.3; 28.5 to 67.3; 9.48 and 8.1 on the bent gyre delta 0.2, Bickley 0) |
+| 0.007 (Bickley s1 end offset from its trench) | beyond_summary_10k.txt (0.0066) |
+| 61 %, all losses within 0.1 of the crest (TP eps 0.1, s1) | beyond_summary_10k.txt (60.8 %; 24711 successful trials lose the straddle, 99.9 % within 0.1 of the crest). The text says "every successful trial that loses it does so within 0.1"; at 10^4 that is 99.9 %, not 100 %. Unchanged in the text, flagged for you. |
 | 3.2 rho, 2.4 rho (S6, S7 at delta 0.1) | closed form: separatrix x = -0.1 cos(pi y) |
-| D from S6/S7 ends at the corner saddle (1, -0.5) in every trial | beyond_summary.txt (timeouts, final x 0.994, y -0.4995) |
+| D from S6/S7 ends at the corner saddle (1, -0.5) in every trial | beyond_summary_10k.txt (40000 of 40000 timeouts, median end (0.994, -0.4995)) |
 
 
 ## Notes on the final text (2026-11-19)
@@ -117,6 +120,7 @@ Sources: `experiments/unsteady_dg/outputs/trials_d14.csv` (time-periodic, 500 pe
 - Table I merges the robot model into one row (g, L, tau = 0.86, 0.055, 0.02; ocean 1, 0, 0).
 - Numbers carried over unchanged from Draft_13 (kappa 8.26 and 564, the closed forms, the
   Draft_13 Section V-B values) are not wrapped in `\rev{}`.
-- Section IV-C numbers are now `\prelim{}` (blue) rather than `\rev{}`: reduced-size runs,
-  to be replaced from `experiments/draft14/outputs/noise_summary_10k.txt` after
-  `overnight_runs.txt` is run. `experiments/draft14/noise_summary.py` regenerates them.
+- 2026-11-20: the blue `\prelim{}` numbers (Sections IV-B basin, IV-C, IV-E, Table II, and the Fig. 5, 7
+  captions) were replaced by their 10^4 values and turned into `\rev{}`. No `\prelim{}` remains in the
+  text; the macro is still defined. The batch and old-to-new values are in `Plans/Draft_14_10k_swap_batch.md`.
+  `experiments/draft14/noise_summary.py` and `beyond_summary.py` regenerate the summaries.

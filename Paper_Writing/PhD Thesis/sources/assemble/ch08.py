@@ -335,7 +335,7 @@ times that of the $D$ tracker. Section~\ref{sec:ch7:disc_noise} traces
 the $s_1$ tracker's failures under noise to the sign of its tangent,
 which is selected from the same gradient. The ordering matches the
 retention levels of Section~\ref{sec:ch7:disc_noise}, where the $D$
-tracker withstood \prelim{4.4} to \prelim{5.6} times the measurement noise
+tracker withstood 4.4 to 5.7 times the measurement noise
 of the $s_1$ tracker from the starts above the origin. The two ratios
 measure different things. The first compares the fit errors at one point
 of the separatrix at a fixed noise level. The second compares the noise
@@ -376,7 +376,7 @@ Rung & Signal & Noise on it & Threshold found \\
 \hline
 Zeroth & $\lVert\mathbf{v}\rVert$ & sensing error & None measured. Small vectors gave large direction shifts on the RGB testbed (Section~\ref{sec:ch2:hsv}). \\
 First & $\sigma_{\min}(\mathbf{J})R$ & $\sigma_v$ & The covariance prediction of $\bar{e}_f$ holds within 5\% when $\sigma_{\min}(\mathbf{J})R \geq 3\sigma_v$ (Section~\ref{sec:ch6:discussion}). \\
-Second & $\pi^3 A\rho^2$, the largest second derivative of the gyre times $\rho^2$ & $2.53\,\sigma_{uv}$ & The two are equal near $\sigma_{uv} = 0.007$. By $\sigma_{uv} = 0.01$ neither tracker keeps the straddle in more than \prelim{60}\% of trials from any start (Section~\ref{sec:ch7:disc_noise}). \\
+Second & $\pi^3 A\rho^2$, the largest second derivative of the gyre times $\rho^2$ & $2.53\,\sigma_{uv}$ & The two are equal near $\sigma_{uv} = 0.007$. By $\sigma_{uv} = 0.01$ neither tracker keeps the straddle in more than 62\% of trials from any start (Section~\ref{sec:ch7:disc_noise}). \\
 \hline
 \end{tabular}
 \end{table}

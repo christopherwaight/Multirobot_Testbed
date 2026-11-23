@@ -20,7 +20,7 @@ Multirobot_Testbed/
 ├── Paper_Writing/
 │   ├── Systems Paper/                   # Vector field paper as submitted (frozen)
 │   ├── Systems Paper Revision/          # Its major revision, analysis notes, and revision tools
-│   ├── Separatrix_and_OW_Paper/         # Separatrix paper (6-robot, simulation), Draft_13.tex
+│   ├── Separatrix_and_OW_Paper/         # Separatrix paper (6-robot, simulation), Draft_14.tex
 │   ├── PhD Thesis/                      # Generated from the papers by sources/assemble/
 │   └── mcp_paper_search/                # Vector-store search over the reference corpus
 ├── Manim_Viz/                           # Manim animations of the fields and controllers

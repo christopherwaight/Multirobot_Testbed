@@ -89,7 +89,6 @@ T(r"""
 P('sys', r'Let $\hat{\mathbf{p}}^*[j] = \mathbf{p}^* + \boldsymbol{\delta}[j]$ be the estimate at cycle',
   end='so the result there is local.',
   subs=[(r'(\ref{eq:momentum})', r'(\ref{eq:ch2:momentum})'),
-        (r'(\ref{eq:continuous})', r'(\ref{eq:ch2:continuous})'),
         (r'($\alpha \approx 0$)', r'($\alpha_{\text{mom}} \approx 0$)')]),
 
 T(r"""
@@ -110,8 +109,8 @@ T(r"""
 """),
 P('sys', r'The orbital law (\ref{eq:11}) is undefined at $r = 0$',
   end=r'\end{equation}',
-  subs=[(r'it drifts outward at $TV^2/r^*$.',
-         r'it drifts outward at $TV^2/r^*$. This is the outward drift that the vector-sum primitive showed in Chapter~\ref{ch:zeroth}, where nothing opposed it.')]),
+  subs=[(r'drifts outward at $V\sin(VT/r^*) \approx TV^2/r^*$.',
+         r'drifts outward at $V\sin(VT/r^*) \approx TV^2/r^*$. This is the outward drift that the vector-sum primitive showed in Chapter~\ref{ch:zeroth}, where nothing opposed it.')]),
 
 T(r"""
 \section{Control Performance in Simulation}
@@ -141,7 +140,7 @@ T(r"""
 \label{sec:ch6:sim_attraction}
 """),
 P('sys', r'For each of the eleven fields, the cluster was initialized at a random position',
-  end='the same way at the same place on every pass.',
+  end='identically on every pass.',
   subs=[STAB]),
 P('sys', r'\caption{Simulation results on eleven fields.', end=r'\end{table}', back=3,
   subs=[(r'A dash marks a radius where most orbits were lost.',
@@ -308,7 +307,7 @@ T(r"""
 \subsection{The Orbit as a Limit Cycle}
 \label{sec:ch6:limit_cycle}
 """),
-P('sys', r'The orbit converges not to the commanded circle but to a limit cycle'),
+P('sys', r'At every commanded radius in simulation, the orbit converges to a closed-loop limit cycle'),
 P('sys', r'\caption{Limit cycle in the vortex at $r_d = 0.10$~m', end=r'\end{figure}', back=3,
   subs=[('fig_limit_cycle_2026.pdf', 'ch6_fig_limit_cycle_2026.pdf')],
   width=r'0.9\textwidth'),
@@ -341,11 +340,11 @@ T(r"""
 \label{sec:ch6:summary}
 """),
 P('sys', r'This paper presents a framework for multirobot navigation in vector fields',
-  end='natural next step toward field deployment.',
+  end='with a six-robot second-order fit.',
   subs=[('This paper presents', 'This chapter presented'),
         ('approach uses instantaneous', 'approach used instantaneous'),
-        ('These results establish cooperative Jacobian estimation',
-         "Offline, the hardware attraction estimates also named the type of both printed fields in every trial by majority vote, once each map's sensor frame was registered to the motion-capture frame. These results establish cooperative Jacobian estimation")]),
+        ('and about half of the orbit fluctuation.',
+         "and about half of the orbit fluctuation. Offline, the hardware attraction estimates also named the type of both printed fields in every trial by majority vote, once each map's sensor frame was registered to the motion-capture frame.")]),
 ]
 
 write('ch06_first_order.tex', parts)
