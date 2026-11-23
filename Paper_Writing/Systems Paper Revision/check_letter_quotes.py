@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-paper_tex = here / "cwaight_systems_paper" / "cwaight_systems_paper_with_revisions2.tex"
+paper_tex = here / "cwaight_systems_paper_revised" / "cwaight_systems_paper_with_revisions.tex"
 paper_aux = paper_tex.with_suffix(".aux")
 letter_tex = here / "Response_to_Reviewers.tex"
 
