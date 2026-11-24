@@ -89,11 +89,12 @@ LABEL_OFFSETS = {"S5": (-12, -2), "S7": (4, -7)}
 SUFFIX = "_seven"
 
 # Draft_14: set D14=1 in the environment for the 2026-11-16 robot model
-# (_mc_common.ROBOT_2026); outputs then carry the suffix _seven_d14.
+# (_mc_common.ROBOT_2026); outputs then carry the suffix _seven_d14
+# (D14_SUFFIX overrides _d14).
 ROBOT = {}
 if os.environ.get("D14") == "1":
     from experiments._mc_common import ROBOT_2026 as ROBOT
-    SUFFIX = "_seven_d14"
+    SUFFIX = "_seven" + os.environ.get("D14_SUFFIX", "_d14")
 
 OUT_DIR = os.path.join(project_root, "experiments", "outputs", "oecs")
 os.makedirs(OUT_DIR, exist_ok=True)

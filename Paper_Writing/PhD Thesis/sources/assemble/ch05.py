@@ -7,21 +7,27 @@ IDC = '% Ported from: IDETC 2025 (DETC2025-167604), {}, transcribed from the pub
 parts = [
 T(r"""
 % ===================================================================
-% CHAPTER 5: ZEROTH-ORDER BASELINES (IDETC 2025 testbed paper)
+% CHAPTER 5: ZEROTH-ORDER AND SCALAR BASELINES (IDETC 2025 testbed paper)
 % ===================================================================
-\chapter{Zeroth-Order Baselines}
+% Retitled 2026-11-23 (Plan0.5), was "Zeroth-Order Baselines": the
+% vector-to-scalar primitive is a reduction to a scalar, not a rung.
+\chapter{Zeroth-Order and Scalar Baselines}
 \label{ch:zeroth}
 
-\section{Direction-Only Navigation}
+\section{Navigation Without the Velocity Gradient}
 \label{sec:ch5:intro}
 
 % New text
-The primitives in this chapter steer on the robots' readings without
-assembling the velocity gradient. The vector-sum primitive averages the
-sensed vectors, and the vector-to-scalar primitive follows the slope of
-the sensed magnitude. Both supply a heading. They were run on the testbed
-of Chapter~\ref{ch:tools}, and they set the baseline for the higher rungs
-of Section~\ref{sec:ch4:ladder}.
+Each robot on the testbed of Chapter~\ref{ch:tools} reads the local flow
+and knows its own position. The primitives in this chapter steer on those
+readings without assembling the velocity gradient. The vector-sum
+primitive averages the sensed vectors, the zeroth-order fit of
+Section~\ref{sec:ch4:ladder}, so it steers on the flow itself. The
+vector-to-scalar primitive keeps only the magnitude of each reading and
+follows the slope of that speed. It reduces the vector field to a scalar
+field, which is a reduction of dimension and not a rung of the ladder.
+Both were run on the testbed, and they set the baseline for the
+first-order fit.
 
 """ + IDC.format('Sec. 2.5') + r"""
 We implemented two adaptive navigation
@@ -62,8 +68,8 @@ The implementation fits a plane to the magnitudes $z_i =
     \hat{\boldsymbol{\theta}}_z = [\hat{a}, \hat{b}, \hat{c}]^{\top},
     \label{eq:ch5:mag_fit}
 \end{equation}
-with the same formation matrix $\mathbf{A}$ as the first-order fit of
-Section~\ref{sec:ch6:estimation}. The fitted slope
+where row $i$ of the formation matrix $\mathbf{A}$ is
+$[x_i,\ y_i,\ 1]$, so the three robots must not lie on a line. The fitted slope
 $(\hat{a}, \hat{b})$ estimates the gradient of the magnitude, and the
 max-seeking behaviour moves the cluster along it. A minimum-seeking
 behaviour moves against it. This is a first-order fit of a scalar. It
@@ -312,20 +318,27 @@ $\beta$ & 1.03~rad & 0.122 & 1.02~rad & 0.045 & 1.02~rad & 0.056 \\
 \end{tabular}
 \end{table}
 
-\section{Direction Without Location}
+\section{Summary}
 \label{sec:ch5:summary}
 
-% New text
-Both primitives reached their target when the field carried the cluster
-there. On the sinking vortex the flow itself points inward, and the
-vector-sum primitive settled about 0.1~m from the center. On the fixed
-vortex the vector-to-scalar primitive descended the magnitude to within
-0.2~m. Orbiting was different. A heading keeps the cluster tangent to the
-flow, and nothing in it measures the distance to the center, so the late
-turns carried the cluster steadily outward. Those turns are late because of
-a delay and a lag that Section~\ref{sec:ch2:dynamics} fits to the hardware. Correcting that drift needs the
-location of the center itself, which the three robots can estimate from
-the same readings once they assemble the Jacobian.
+% New text. Rewritten 2026-11-23 (Plan0.5), was "Direction Without
+% Location": the vector-to-scalar primitive does not ride the flow, so the
+% old first sentence did not hold for it.
+The vector-sum primitive reached its target only when the flow carried the
+cluster there. On the sinking vortex the flow itself points inward, and
+the cluster settled about 0.1~m from the center. On the fixed vortex the
+flow circles the center, and the cluster circled with it. A heading keeps
+the cluster tangent to the flow, and nothing in it measures the distance
+to the center, so the late turns carried the cluster steadily outward.
+Those turns are late because of a delay and a lag that
+Section~\ref{sec:ch2:dynamics} fits to the hardware. The vector-to-scalar
+primitive reached the center of the fixed vortex by another route. It
+descended the speed to within 0.2~m, since the speed of this field is
+least at its center. The speed is least at every critical point, however,
+so the reduction cannot say which type it reached. Correcting the drift
+and naming the type both need the location of the critical point and the
+velocity gradient around it, which the three robots can estimate from the
+same readings once they assemble the Jacobian.
 """),
 ]
 

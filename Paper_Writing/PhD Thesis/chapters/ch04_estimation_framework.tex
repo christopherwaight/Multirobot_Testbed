@@ -1,5 +1,5 @@
 % ===================================================================
-% CHAPTER 4: COOPERATIVE ESTIMATION FRAMEWORK
+% CHAPTER 3: COOPERATIVE ESTIMATION FRAMEWORK (file ch04, moved 2026-11-23)
 % ===================================================================
 \chapter{Cooperative Estimation Framework}
 \label{ch:estimation}
@@ -33,25 +33,22 @@ robot platforms and formations.
 % Ported from: cwaight_systems_paper.tex
 At each control cycle (10~Hz), each robot reports its position and vector field measurement. The cluster space kinematics are computed, and the cluster shape velocity commands needed for formation control are determined. The adaptive navigation layer computes the critical point estimate and generates a cluster velocity command. The cluster space controller maps all velocity commands to individual robot velocities via the inverse kinematic Jacobian.
 
-% Ported from: cwaight_systems_paper_with_revisions2.tex
+% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.55\textwidth]{ch4_control_architecture.png}
-    \caption{Hierarchical control architecture: adaptive navigation, cluster space, and robot layers, as in \cite{3,16}. The contents of the feature estimation and navigation controller blocks are the contributions of this dissertation.}
+    \caption{Hierarchical control architecture: adaptive navigation, cluster space, and robot layers, as in \cite{3,15}. The contents of the feature estimation and navigation controller blocks are the contributions of this dissertation.}
     \label{fig:ch4:control_architecture}
 \end{figure}
 
 \subsection{Robot Controller Layer}
 \label{sec:ch4:robot_layer}
 
-% Ported from: cwaight_systems_paper_with_revisions2.tex
+% Ported from: cwaight_systems_paper_with_revisions.tex
 Each robot's controller receives velocity commands and translates them into motion. Each robot also samples the local vector field $\mathbf{v}(\mathbf{p}_i) = (u_i, v_i)$ and reports its global position $\mathbf{p}_i$, providing the inputs to the estimation framework of Section~\ref{sec:ch4:estimation}.
 
-% New text
-Section~\ref{sec:ch2:dynamics} gives the first-order lag, speed limit, and
-stiction floor identified for the Decabots, which the simulations of
-later chapters reproduce.
-
+% 2026-11-23: the pointer to Section ch2:dynamics was cut; after the reorder
+% that section comes later, in the Verification Tools chapter.
 \subsection{Cluster Space Controller Layer}
 \label{sec:ch4:cluster_space}
 
@@ -59,7 +56,7 @@ later chapters reproduce.
 To maintain a fixed formation while commanding all robots with individual
 velocity commands, a cluster space controller was used. Cluster space
 control is a technique developed by Kitts and colleagues at Santa Clara
-University \cite{53}. In this technique, all robot positions are
+University \cite{46}. In this technique, all robot positions are
 described geometrically relative to a cluster frame via a set of
 kinematic equations.
 
@@ -68,8 +65,8 @@ It is an operational space control approach in which the multirobot
 formation is represented as a virtualized full degree-of-freedom
 articulating mechanism.
 
-% Ported from: cwaight_systems_paper_with_revisions2.tex
-We refer to the group of robots as a cluster: a formation treated as a single virtual rigid body whose centroid, orientation, and internal geometry can be independently specified and controlled \cite{53,54}.
+% Ported from: cwaight_systems_paper_with_revisions.tex
+We refer to the group of robots as a cluster: a formation treated as a single virtual rigid body whose centroid, orientation, and internal geometry can be independently specified and controlled \cite{46,47}.
 
 % Ported from: IDETC 2025, Sec. 2.3, transcribed from the published PDF
 Cluster space control also provides a closed form method for converting
@@ -136,7 +133,9 @@ the entire cluster in cluster space variables.
 The feature estimator is the part that changes from rung to rung.
 Section~\ref{sec:ch4:estimation} describes it in general, and each of
 Chapters~\ref{ch:zeroth} to~\ref{ch:second_order} gives the control law
-that consumes it.
+that consumes it. The cluster controller and robot controller layers stay
+the same at every rung, so how the robots answer a command affects every
+primitive alike, whatever the order of its fit.
 
 \section{Local Polynomial Field Estimation}
 \label{sec:ch4:estimation}
@@ -220,14 +219,12 @@ bias for noise suppression.
 
 Table~\ref{tab:ch4:ladder} organizes this dissertation by fit order, the
 order to which the vector field itself is reconstructed from one set of
-simultaneous measurements (Section~\ref{sec:ch1:thesis}). The
-vector-to-scalar primitive fits a plane to the sensed magnitudes, which is
-a first-order fit of a scalar field, but it reconstructs the vector field
-only to zeroth order, so it sits on the lowest rung. Each rung fixes a
-failure of the one below it. The zeroth-order primitives of
-Chapter~\ref{ch:zeroth} use the mean sensed vector, or the gradient of
-the sensed magnitude, and never assemble the velocity gradient. They
-supply a heading, which drifts on an orbit. The first-order fit of
+simultaneous measurements (Section~\ref{sec:ch1:thesis}). Each rung fixes
+a failure of the one below it. The zeroth order is the flow itself: the
+measured flow at one robot, or its average over the cluster, which is the
+constant term of the fit. It supports moving along the flow or holding
+station against it. Neither measures the distance to a feature, so a
+cluster asked to orbit on it drifts. The first-order fit of
 Chapter~\ref{ch:first_order} locates and classifies a critical point, but
 it gives the velocity gradient at one point only, so one instantaneous
 first-order fit does not by itself identify a curve to follow. The second-order fit of Chapter~\ref{ch:second_order} gives the
@@ -236,17 +233,29 @@ acquire and ride a separatrix. A third-order fit from ten robots would
 recover the third derivatives the second-order trackers lack, and
 Chapter~\ref{ch:limitations} leaves it as future work.
 
+% Paragraph added 2026-11-23 (Plan0.5). The vector-to-scalar primitive was
+% the second zeroth-order row of the table; it is a reduction, not a rung.
+The vector-to-scalar primitive of Chapter~\ref{ch:zeroth} is not a rung.
+It reduces each reading to its magnitude, the speed, and then fits a plane
+to that scalar, so it needs three robots off a common line, as the first
+order does. The trackers of Chapter~\ref{ch:second_order} also steer on
+scalars, $D$ and $s_1$, but they compute them from a fit of the vector
+field. The vector-to-scalar primitive discards the direction of the flow
+before it fits anything, and with it the type of the critical point, since
+the speed vanishes at a saddle and at a center alike.
+
 \begin{table}[htbp]
 \centering
 \caption{The fit-order ladder. The minimum robot count is $n_k$ of
 (\ref{eq:ch4:nk}), and the degeneracy is the curve on which that many
-robots cannot support the fit.}
+robots cannot support the fit. The vector-to-scalar primitive is not a
+row, since it reduces the field to its speed before it fits.}
 \label{tab:ch4:ladder}
 \begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm} c >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{5.2cm} c}
 \hline
 Fit order & Robots & Degenerate on & Enabled navigation capabilities & Chapter \\
 \hline
-Zeroth & 1 & none & heading only, which drifts on orbits & \ref{ch:zeroth} \\
+Zeroth & 1 & none & moving along the flow or holding station against it; drifts on orbits & \ref{ch:zeroth} \\
 First & 3 & common line & critical points, with location, type, and orbit & \ref{ch:first_order} \\
 Second & 6 & common conic & separatrices, OECS, flow saddles as minima & \ref{ch:second_order} \\
 Third & 10 & common cubic & third derivatives, the true $\mathbf{H}_D$ and transverse curvature & \ref{ch:limitations} \\

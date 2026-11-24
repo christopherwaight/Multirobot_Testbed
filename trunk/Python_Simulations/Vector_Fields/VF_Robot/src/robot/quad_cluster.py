@@ -45,12 +45,16 @@ class QuadCluster:
         """
         self.field = field
         self.timestep = timestep
+        # With alpha set from time_constant and the dead zone model, the robots
+        # use the exact sampled continuous model (Omnibot time_constant, 2026-11-23).
+        exact_tau = time_constant if (momentum_alpha is None and stiction_model == "deadzone") else None
         if momentum_alpha is None:
             momentum_alpha = float(np.exp(-timestep / time_constant)) if time_constant > 0 else 0.0
         self.momentum_alpha = momentum_alpha
         self.robot_kwargs = dict(max_velocity=max_velocity, stiction_threshold=stiction_threshold,
                                  stiction_model=stiction_model, kinetic_threshold=kinetic_threshold,
-                                 command_gain=command_gain, input_delay=input_delay)
+                                 command_gain=command_gain, input_delay=input_delay,
+                                 time_constant=exact_tau)
 
         # For angle unwrapping
         self.prev_theta_c = None

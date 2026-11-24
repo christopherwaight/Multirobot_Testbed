@@ -14,10 +14,11 @@ T(r"""
 \chapter{Limitations and Future Work}
 \label{ch:limitations}
 
-% New text
-Each chapter states the limits of its own claims. This chapter collects
-them. The limits of the testbed itself are given in
-Section~\ref{sec:ch2:limitations}.
+% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 8.
+The design guidelines of Section~\ref{sec:ch8:guidelines} hold only as far
+as the evidence behind them. Each chapter states the limits of its own
+claims, and this chapter collects them. The limits of the testbed itself
+are given in Section~\ref{sec:ch2:limitations}.
 
 \section{Limitations}
 \label{sec:ch9:limitations}
@@ -40,7 +41,7 @@ gap between simulation and hardware that Chapter~\ref{ch:zeroth} found.
 Chapter~\ref{ch:first_order} reports three differences that it leaves. The
 live estimate led the cluster along its motion by 1.7 to 2.8~cm in small
 orbits, a lead that the model omits. The hardware vortex ended 0.4 to
-1.5~cm farther from the critical point than the matched simulations. The
+1.6~cm farther from the critical point than the matched simulations. The
 orbits of the four-robot square fell short of the triangle's, which the
 matched simulations did not predict. The shape of the low-speed response
 is also unmeasured, since no run commanded less than about 0.06~m/s.

@@ -5,14 +5,16 @@ port.PRE = 'ch3'
 parts = [
 T(r"""
 % ===================================================================
-% CHAPTER 3: VECTOR FIELD PRELIMINARIES
+% CHAPTER 2: VECTOR FIELD PRELIMINARIES (file ch03, moved 2026-11-23)
 % ===================================================================
 \chapter{Vector Field Preliminaries}
 \label{ch:preliminaries}
 
-% New text
-The features a cluster can navigate to are properties of the velocity
-field and its derivatives. This chapter defines them on the true field.
+% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 1.
+Section~\ref{sec:ch1:problem} named the features that organize transport
+in a flow, the critical points where it vanishes and the separatrices that
+divide it into regions. Both are properties of the velocity field and its
+derivatives. This chapter defines them on the true field.
 Chapters~\ref{ch:first_order} and~\ref{ch:second_order} read the same
 quantities from local fits.
 
@@ -119,6 +121,13 @@ P('sep', 'The double gyre is', end='kink at the origin.'),
 P('sep', '\\caption{Steady double gyre. (a) Streamlines', end='\\end{figure}', back=3,
   subs=[('figures/double_gyre_fields.png', 'ch3_double_gyre_fields.png')],
   width='0.55\\textwidth'),
+T(r"""
+% New text, 2026-11-23 (Plan0.5): hand-off to the framework chapter.
+Every quantity in this chapter is defined from the true field and its
+derivatives at a point. A cluster has neither. It has one reading of the
+flow from each robot, taken at one instant, and any derivative it uses
+must be estimated from the differences between those readings.
+"""),
 ]
 
 write('ch03_preliminaries.tex', parts)

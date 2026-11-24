@@ -202,19 +202,50 @@ def make_field(name, eps=1.0, family="potential"):
 # attraction command clipped to +-0.3 m/s per axis (vaxis; with k = 1 this is the hardware's +-0.3 m
 # error clip); orbit turn +1 (counter-clockwise in the field frame; use -1 in a mirrored frame).
 # Before 2026-11-16: kf 0.5, kb 0.01, no per-axis clip.
-DEFAULTS = dict(side=0.30, alpha=float(np.exp(-0.1 / 0.02)), vs=0.025, vmax=0.3, gain=0.86, delay=0.055, k=1.0, vcmd_max=0.5,
-                vaxis=0.3, kt=0.15, kr=1.0, rclamp=0.3, turn=1.0, rd=0.3, sigma_n=0.0, kf=1.0, kb=1.0, r0=np.nan)
+# tau (added 2026-11-23): a finite tau >= 0 steps the continuous model tau v' = -v + g DZ(u(t - L))
+# exactly for a held command (paper Eq. 12; see Omnibot time_constant); alpha is then unused.
+# NaN keeps the alpha update v' = alpha v + (1 - alpha) g DZ(u_L), p' = p + dt v', which at
+# dt 0.1 with alpha = exp(-0.1/0.02) responds after 0.056 s instead of 0.075 s (runs of
+# 2026-11-16 to 2026-11-22). params() sets tau = NaN when a caller gives alpha but not tau.
+DEFAULTS = dict(side=0.30, alpha=float(np.exp(-0.1 / 0.02)), tau=0.02, vs=0.025, vmax=0.3, gain=0.86, delay=0.055, k=1.0,
+                vcmd_max=0.5, vaxis=0.3, kt=0.15, kr=1.0, rclamp=0.3, turn=1.0, rd=0.3, sigma_n=0.0, kf=1.0, kb=1.0,
+                r0=np.nan)
 STICTION_MODELS = ("legacy", "deadzone", "scaled", "coulomb")
 PARAM_KEYS = list(DEFAULTS)
 
 
 def params(n, **over):
     """Per-trial parameter arrays: defaults (hardware baseline), overridden by
-    scalars or arrays of length n."""
+    scalars or arrays of length n. Giving alpha without tau selects the alpha
+    update (tau NaN), so older designs keep their dynamics."""
+    if "alpha" in over and "tau" not in over:
+        over = dict(over, tau=np.nan)
     P = {}
     for k, v in DEFAULTS.items():
         P[k] = np.broadcast_to(np.asarray(over.get(k, v), dtype=float), (n,)).copy()
     return P
+
+
+def exact_coeffs(tau, dt, lf):
+    """Per-trial coefficients of the exact step (Omnibot time_constant), for tau >= 0
+    (NaN entries give zeros): v' = a v + g (w1 u1 + w0 u0), p' = p + cv v + g (c1 u1 + c0 u0)."""
+    t = np.where(np.isfinite(tau) & (tau > 0), tau, 0.0)
+    pos = t > 0
+    safe = np.where(pos, t, 1.0)
+    a = np.where(pos, np.exp(-dt / safe), 0.0)
+    b = np.where(pos, np.exp(-(dt - lf) / safe), 0.0)
+    return dict(a=a, w1=1 - b, w0=b - a, cv=t * (1 - a), c1=dt - lf - t * (1 - b), c0=lf - t * (b - a))
+
+
+def shape_commands(u, vs_, vmax, gain):
+    """Dead zone (|u| < v_s gives 0), then the cap g |u| <= v_max. u (n, ..., 2);
+    vs_, vmax, gain per trial (n,)."""
+    extra = (slice(None),) + (None,) * (u.ndim - 2)
+    m = np.hypot(u[..., 0], u[..., 1])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = np.where(m < vs_[extra], 0.0,
+                     np.minimum(1.0, vmax[extra] / (gain[extra] * m)))
+    return u * np.nan_to_num(s, nan=0.0)[..., None]
 
 
 def equilateral(c, theta, side):
@@ -292,6 +323,9 @@ def simulate(field, task, method, P, T, dt=0.1, seed=0, starts=None, thetas=None
     ddel = int(np.floor(steps + 1e-9))
     fdel = steps - ddel if steps - ddel >= 1e-9 else 0.0
     hist = deque([np.zeros_like(pos)] * (ddel + 2), maxlen=ddel + 2)
+    exact = np.isfinite(P["tau"]) if stiction_model == "deadzone" else np.zeros(n, bool)
+    ex3 = exact[:, None, None]
+    EX = {k: v[:, None, None] for k, v in exact_coeffs(P["tau"], dt, fdel * dt).items()}
     n_steps = int(round(T / dt))
     w0 = int(round(window / dt))
     c0 = pos.mean(1)
@@ -451,12 +485,22 @@ def simulate(field, task, method, P, T, dt=0.1, seed=0, starts=None, thetas=None
         elif stiction_model == "scaled":
             new[mag < ((1 - al) * vs)[:, None]] = 0.0
         newpos = pos + dt * new
+        vstep = new                    # displacement / dt over this step
+        if exact.any():                # exact step of the continuous model (tau finite)
+            ucur = shape_commands(hist[-1 - ddel], vs, vmax, P["gain"])
+            uprv = shape_commands(hist[-2 - ddel], vs, vmax, P["gain"])
+            vex = EX["a"] * vel + gain3 * (EX["w1"] * ucur + EX["w0"] * uprv)
+            dpx = EX["cv"] * vel + gain3 * (EX["c1"] * ucur + EX["c0"] * uprv)
+            new = np.where(ex3, vex, new)
+            newpos = np.where(ex3, pos + dpx, newpos)
+            vstep = np.where(ex3, dpx / dt, vstep)
         bad = ~np.isfinite(newpos).all((1, 2)) | (np.abs(newpos - tgt).max((1, 2)) > escape)
         M["escaped"] |= bad & active
         active &= ~bad
         a3 = active[:, None, None]
         pos = np.where(a3, newpos, pos)
         vel = np.where(a3, new, 0.0)
+        vstep = np.where(a3, vstep, 0.0)
         stuck |= ~active[:, None]
         if record:
             rec["c"][:, kstep + 1] = pos.mean(1)
@@ -466,11 +510,11 @@ def simulate(field, task, method, P, T, dt=0.1, seed=0, starts=None, thetas=None
             if method == "fit":
                 rec["J"][:, kstep] = np.stack([gux, guy, gvx, gvy], 1)
             rec["cmd_speed"][:, kstep] = np.hypot(cmd[..., 0], cmd[..., 1])
-            rec["vel_speed"][:, kstep] = np.hypot(vel[..., 0], vel[..., 1])
+            rec["vel_speed"][:, kstep] = np.hypot(vstep[..., 0], vstep[..., 1])
             rec["active"][:, kstep] = active
 
         # ---- metrics
-        sp = np.hypot(vel[..., 0], vel[..., 1])
+        sp = np.hypot(vstep[..., 0], vstep[..., 1])
         M["path"] += dt * sp.mean(1)
         M["sat"] += (sp >= vmax[:, None] * (1 - 1e-9)).mean(1)
         M["moved"] |= sp.max(1) > 0

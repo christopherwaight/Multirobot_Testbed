@@ -65,8 +65,10 @@ def _adder(C, stiction="legacy", scale=None, base=None, timing=(0.2, 0.5, 0.7)):
     def add(exp, task, method, field, N, eps=1.0, family="potential", dt=0.1, T=None, hw=None,
             st=None, **p):
         st = st or stiction
+        # tau is left out of the id (2026-11-23): v4 cells set alpha from (tau, dt), so ids
+        # and seeds stay those of the earlier v4 run and the rerun is paired with it.
         cid = f"{exp}|{task}|{method}|{field}|{family}{eps:+g}|dt{dt:g}|" + \
-              ",".join(f"{k}={v:g}" for k, v in sorted(p.items()))
+              ",".join(f"{k}={v:g}" for k, v in sorted(p.items()) if k != "tau")
         if st != "legacy":
             cid += f"|st={st}"
         if hw:
@@ -312,6 +314,7 @@ def build_v4(scale=V4_SCALE):
     def add(exp, task, method, field, N, eps=1.0, family="potential", dt=0.1, tau=TAU4, **p):
         if "alpha" not in p:
             p["alpha"] = alpha_of(dt, tau)
+            p["tau"] = tau       # 2026-11-23: vecsim steps the continuous model exactly
         raw(exp, task, method, field, N, eps, family, dt, **p)
 
     def max_rd(field):

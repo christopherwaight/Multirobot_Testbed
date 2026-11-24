@@ -7,14 +7,17 @@ IDC = '% Ported from: IDETC 2025 (DETC2025-167604), {}, transcribed from the pub
 parts = [
 T(r"""
 % ===================================================================
-% CHAPTER 2: VERIFICATION TOOLS
+% CHAPTER 4: VERIFICATION TOOLS (file ch02, moved 2026-11-23)
 % ===================================================================
 \chapter{Verification Tools}
 \label{ch:tools}
 
-% New text
-The hardware results of this dissertation come from the Decabot testbed
-of the Santa Clara University Robotic Systems Laboratory. The robots, the
+% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 3.
+The framework of Chapter~\ref{ch:estimation} assumes that each robot reads
+the local velocity and knows its own position. Every hardware result of
+this dissertation gets both from the Decabot testbed of the Santa Clara
+University Robotic Systems Laboratory, where the velocity is printed on
+the floor and motion capture supplies the position. The robots, the
 motion capture system, and the cluster space software predate this work
 \cite{idc:16}. This dissertation adds the HSV encoding of vector fields
 on printed floor maps, the neural network calibration of the robots'
@@ -348,11 +351,14 @@ interpreting vector primitive performance.
 # controller sentence (which belongs to the architecture chapter) is trimmed,
 # and the estimation cross-ref is retargeted.
 P('sys', 'In simulation, each robot is modeled as a single omnidirectional point mass',
-  end='so the robot reaches $g$ times its command within one cycle.',
+  end='and the robot follows a step command',
   subs=[("Each robot's controller receives velocity commands and translates them into motion. Each robot also samples the local vector field $\\mathbf{v}(\\mathbf{p}_i) = (u_i, v_i)$ and reports its global position $\\mathbf{p}_i$, providing the inputs to the estimation framework described in Section~II. ", ''),
-        ('\\tilde{\\mathbf{v}} = \\alpha\\,\\mathbf{v}_{r,i}[j] + (1-\\alpha)\\,g', '\\tilde{\\mathbf{v}} = \\alpha_{\\text{mom}}\\,\\mathbf{v}_{r,i}[j] + (1-\\alpha_{\\text{mom}})\\,g'),
-        ('where $\\alpha = e^{-\\Delta t/\\tau}$', 'where $\\alpha_{\\text{mom}} = e^{-\\Delta t/\\tau}$'),
-        ('$\\alpha \\approx 0.007$', '$\\alpha_{\\text{mom}} \\approx 0.007$')]),
+        # 2026-11-23: Eq. 13 is now the exact sampled step; alpha becomes alpha_mom here
+        # because Chapter 3 uses alpha for the real part of an eigenvalue.
+        (r'&= \alpha\,\mathbf{v}_{r,i}[j]', r'&= \alpha_{\text{mom}}\,\mathbf{v}_{r,i}[j]'),
+        (r'where $\alpha = e^{-\Delta t/\tau}$, $\alpha_L', r'where $\alpha_{\text{mom}} = e^{-\Delta t/\tau}$, $\alpha_L'),
+        (r'$b_0 = \alpha_L - \alpha$, $c_v = \tau(1 - \alpha)$', r'$b_0 = \alpha_L - \alpha_{\text{mom}}$, $c_v = \tau(1 - \alpha_{\text{mom}})$'),
+        (r'$\alpha \approx 0.007$', r'$\alpha_{\text{mom}} \approx 0.007$')]),
 
 T(r"""
 
@@ -417,46 +423,8 @@ Additionally, the Decabots' wheels degrade both paper and printed colors
 on colormaps, necessitating replacement after a few dozen runs and adding
 significant operational costs.
 
-\section{Verification by Substitution}
-\label{sec:ch2:substitution}
-
-% New text. The studies of this dissertation earn their claims one way: swap
-% one part of the system, hold the rest fixed, and see what changes.
-The claims of this dissertation rest on one habit: swap one part of the
-system, hold the rest fixed, and see what changes.
-Table~\ref{tab:ch2:substitution} lists the substitutions, and each isolates
-a single question.
-
-\begin{table}[htbp]
-\centering
-\caption{Substitutions used to isolate one question at a time.}
-\label{tab:ch2:substitution}
-\small
-\begin{tabular}{>{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{7.0cm} c}
-\hline
-Substitution & What it isolates & Chapter \\
-\hline
-Robot R4 held out of the calibration training & whether the sensor calibration generalizes to a new robot & \ref{ch:tools} \\
-Analytical field against reconstructed field & the fixed distortion of the printed map against measurement noise that changes in time & \ref{ch:first_order} \\
-A simulation matched to each hardware run & what the model reproduces and what it omits & \ref{ch:first_order} \\
-The vector-to-scalar primitive alone, with an oracle target, and with a speed estimate & the missing critical point coordinate against the steering direction & \ref{ch:first_order} \\
-Measurement noise and position noise swept separately & which noise limits each tracker & \ref{ch:second_order} \\
-Scoring against the separatrix and against the tracker's own trench, with analytic trenches & the field against the tracker & \ref{ch:second_order} \\
-A rotating observer & objectivity & \ref{ch:second_order} \\
-A replay of the ocean start with small perturbations & whether the headline run was selected & \ref{ch:second_order} \\
-\hline
-\end{tabular}
-\end{table}
-
-The studies also form a sequence. The testbed paper found an outward drift
-that simulation had not predicted, and it promised digital twins of the
-Decabots that capture their dynamics for simulation, together with
-controller substitution on a fixed lower architecture. The first-order
-study delivered both. It fitted the robot model of
-Section~\ref{sec:ch2:dynamics}, used it to explain the drift as a limit
-cycle, and substituted the vector-to-scalar primitive for the Jacobian
-method with the lower layers held fixed. The second-order study runs its
-six-robot simulations on the same model.
+% 2026-11-23: "Verification by Substitution" and its table moved to
+% Section 10.2 (ch10.py), where every row points back to its chapter.
 """),
 ]
 

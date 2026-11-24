@@ -1,0 +1,694 @@
+--- before/sources/assemble/ch01.py
++++ after/sources/assemble/ch01.py
+@@ -98,10 +98,14 @@
+ navigating them costs. The statement concerns what one
+ set of simultaneous measurements supports; methods that add temporal
+ measurements or prior knowledge lie outside it. Fit order here means the
+-order to which the vector field itself is reconstructed. A heading, or the
+-slope of the sensed magnitude, read directly from the samples supports
+-direction-following behaviors, which reach a target that the flow carries
+-the cluster to and drift when asked to orbit. A first-order fit from three robots recovers the velocity gradient, and
++order to which the vector field itself is reconstructed. At zeroth order
++the cluster reads the flow itself, the measured flow at one robot or the
++average flow across several. That supports moving along the flow or
++holding station against it. Moving along it reaches a target only when the
++flow carries the cluster there, and it drifts when asked to orbit. Reducing
++the flow to its speed and fitting that scalar is a reduction of dimension
++and not a rung, since it discards the direction of the flow before it fits
++anything. A first-order fit from three robots recovers the velocity gradient, and
+ with it the location and type of a critical point. A second-order fit
+ from six robots recovers the velocity gradient as a field over the
+ formation, which is enough to acquire and follow a separatrix. Each order
+@@ -121,10 +125,11 @@
+ testbed for vector field adaptive navigation, with direction encoded in
+ hue and magnitude in saturation on printed floor maps, and a cross-robot
+ neural network calibration that reads both from the robots' color sensors
+-(Chapter~\ref{ch:tools}). Second, it tests the vector-sum and
+-vector-to-scalar primitives on that testbed and shows where
+-direction-only navigation reaches its target and where it drifts
+-(Chapter~\ref{ch:zeroth}). Third, it presents a cooperative estimation algorithm that
++(Chapter~\ref{ch:tools}). Second, it tests two baselines on that testbed
++and shows where each reaches its target and where steering on the flow
++drifts (Chapter~\ref{ch:zeroth}). The vector-sum primitive steers on the
++average flow, and the vector-to-scalar primitive reduces the flow to its
++speed. Third, it presents a cooperative estimation algorithm that
+ estimates the location and type of a critical point from instantaneous
+ measurements alone, and proves that three robots are the minimum for an
+ unrestricted affine fit from one set of measurements
+@@ -141,9 +146,11 @@
+ (Chapter~\ref{ch:second_order}). The $D$ tracker tolerates more
+ measurement noise, while the $s_1$ tracker, being built from objective
+ quantities, holds its path under a rotating observer. Finally, it compares
+-the three rungs on one flow, on formation geometry, on noise, and on steady
+-offsets, and it states for each rung when the feature that it steers to is
+-the feature of the flow (Chapter~\ref{ch:crosscutting}).
++the rungs on one flow, on formation geometry, and on noise, and it states
++for each rung when the feature that it steers to is the feature of the
++flow. It also shows that the steady offset of a cluster from its target
++follows one law at every rung, set by the loop and not by the fit
++(Chapter~\ref{ch:crosscutting}).
+ 
+ \section{Publications}
+ \label{sec:ch1:publications}
+@@ -191,11 +198,13 @@
+ vector fields, the sensor calibration, the robot dynamics, and the
+ simulators that use them.
+ Chapters~\ref{ch:zeroth}, \ref{ch:first_order}, and~\ref{ch:second_order}
+-climb that ladder one rung at a time, from direction-only primitives on
+-hardware, to critical point estimation and control on hardware, to
+-separatrix tracking in simulation. Chapter~\ref{ch:crosscutting} compares
+-the rungs directly, on the scalar fields each makes available, on
+-formation geometry, on noise, and on the number of robots.
++climb that ladder one rung at a time, from primitives that steer on the
++measured flow or its speed on hardware, to critical point estimation and
++control on hardware, to separatrix tracking in simulation.
++Chapter~\ref{ch:crosscutting} compares the rungs directly, on the scalar
++fields each makes available, on formation geometry, on noise, and on the
++number of robots, and it gives the law behind the steady offsets that
++every rung shares.
+ Chapter~\ref{ch:limitations} states the limitations and future work, and
+ Chapter~\ref{ch:conclusion} concludes. The appendices give the field
+ definitions, the cluster kinematics for three and six robots, the frame
+--- before/sources/assemble/ch02.py
++++ after/sources/assemble/ch02.py
+@@ -12,9 +12,12 @@
+ \chapter{Verification Tools}
+ \label{ch:tools}
+ 
+-% New text
+-The hardware results of this dissertation come from the Decabot testbed
+-of the Santa Clara University Robotic Systems Laboratory. The robots, the
++% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 3.
++The framework of Chapter~\ref{ch:estimation} assumes that each robot reads
++the local velocity and knows its own position. Every hardware result of
++this dissertation gets both from the Decabot testbed of the Santa Clara
++University Robotic Systems Laboratory, where the velocity is printed on
++the floor and motion capture supplies the position. The robots, the
+ motion capture system, and the cluster space software predate this work
+ \cite{idc:16}. This dissertation adds the HSV encoding of vector fields
+ on printed floor maps, the neural network calibration of the robots'
+--- before/sources/assemble/ch03.py
++++ after/sources/assemble/ch03.py
+@@ -10,9 +10,11 @@
+ \chapter{Vector Field Preliminaries}
+ \label{ch:preliminaries}
+ 
+-% New text
+-The features a cluster can navigate to are properties of the velocity
+-field and its derivatives. This chapter defines them on the true field.
++% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 1.
++Section~\ref{sec:ch1:problem} named the features that organize transport
++in a flow, the critical points where it vanishes and the separatrices that
++divide it into regions. Both are properties of the velocity field and its
++derivatives. This chapter defines them on the true field.
+ Chapters~\ref{ch:first_order} and~\ref{ch:second_order} read the same
+ quantities from local fits.
+ 
+@@ -119,6 +121,13 @@
+ P('sep', '\\caption{Steady double gyre. (a) Streamlines', end='\\end{figure}', back=3,
+   subs=[('figures/double_gyre_fields.png', 'ch3_double_gyre_fields.png')],
+   width='0.55\\textwidth'),
++T(r"""
++% New text, 2026-11-23 (Plan0.5): hand-off to the framework chapter.
++Every quantity in this chapter is defined from the true field and its
++derivatives at a point. A cluster has neither. It has one reading of the
++flow from each robot, taken at one instant, and any derivative it uses
++must be estimated from the differences between those readings.
++"""),
+ ]
+ 
+ write('ch03_preliminaries.tex', parts)
+--- before/sources/assemble/ch04.py
++++ after/sources/assemble/ch04.py
+@@ -130,7 +130,9 @@
+ The feature estimator is the part that changes from rung to rung.
+ Section~\ref{sec:ch4:estimation} describes it in general, and each of
+ Chapters~\ref{ch:zeroth} to~\ref{ch:second_order} gives the control law
+-that consumes it.
++that consumes it. The cluster controller and robot controller layers stay
++the same at every rung, so how the robots answer a command affects every
++primitive alike, whatever the order of its fit.
+ 
+ \section{Local Polynomial Field Estimation}
+ \label{sec:ch4:estimation}
+@@ -214,14 +216,12 @@
+ 
+ Table~\ref{tab:ch4:ladder} organizes this dissertation by fit order, the
+ order to which the vector field itself is reconstructed from one set of
+-simultaneous measurements (Section~\ref{sec:ch1:thesis}). The
+-vector-to-scalar primitive fits a plane to the sensed magnitudes, which is
+-a first-order fit of a scalar field, but it reconstructs the vector field
+-only to zeroth order, so it sits on the lowest rung. Each rung fixes a
+-failure of the one below it. The zeroth-order primitives of
+-Chapter~\ref{ch:zeroth} use the mean sensed vector, or the gradient of
+-the sensed magnitude, and never assemble the velocity gradient. They
+-supply a heading, which drifts on an orbit. The first-order fit of
++simultaneous measurements (Section~\ref{sec:ch1:thesis}). Each rung fixes
++a failure of the one below it. The zeroth order is the flow itself: the
++measured flow at one robot, or its average over the cluster, which is the
++constant term of the fit. It supports moving along the flow or holding
++station against it. Neither measures the distance to a feature, so a
++cluster asked to orbit on it drifts. The first-order fit of
+ Chapter~\ref{ch:first_order} locates and classifies a critical point, but
+ it gives the velocity gradient at one point only, so one instantaneous
+ first-order fit does not by itself identify a curve to follow. The second-order fit of Chapter~\ref{ch:second_order} gives the
+@@ -230,20 +230,29 @@
+ recover the third derivatives the second-order trackers lack, and
+ Chapter~\ref{ch:limitations} leaves it as future work.
+ 
++% Paragraph added 2026-11-23 (Plan0.5). The vector-to-scalar primitive was
++% the second zeroth-order row of the table; it is a reduction, not a rung.
++The vector-to-scalar primitive of Chapter~\ref{ch:zeroth} is not a rung.
++It reduces each reading to its magnitude, the speed, and then fits a plane
++to that scalar, so it needs three robots off a common line, as the first
++order does. The trackers of Chapter~\ref{ch:second_order} also steer on
++scalars, $D$ and $s_1$, but they compute them from a fit of the vector
++field. The vector-to-scalar primitive discards the direction of the flow
++before it fits anything, and with it the type of the critical point, since
++the speed vanishes at a saddle and at a center alike.
++
+ \begin{table}[htbp]
+ \centering
+ \caption{The fit-order ladder. The minimum robot count is $n_k$ of
+ (\ref{eq:ch4:nk}), and the degeneracy is the curve on which that many
+-robots cannot support the fit. The magnitude-slope row is a first-order
+-fit of a scalar, the sensed speed, so it takes the count and degeneracy of
+-the first order.}
++robots cannot support the fit. The vector-to-scalar primitive is not a
++row, since it reduces the field to its speed before it fits.}
+ \label{tab:ch4:ladder}
+-\begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm} c >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{4.6cm} c}
++\begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm} c >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{5.2cm} c}
+ \hline
+ Fit order & Robots & Degenerate on & Enabled navigation capabilities & Chapter \\
+ \hline
+-Zeroth, sensed vector & 1 & none & heading only, which drifts on orbits & \ref{ch:zeroth} \\
+-Zeroth, magnitude slope & 3 & common line & heading down the speed, which cannot tell a saddle from a center & \ref{ch:zeroth} \\
++Zeroth & 1 & none & moving along the flow or holding station against it; drifts on orbits & \ref{ch:zeroth} \\
+ First & 3 & common line & critical points, with location, type, and orbit & \ref{ch:first_order} \\
+ Second & 6 & common conic & separatrices, OECS, flow saddles as minima & \ref{ch:second_order} \\
+ Third & 10 & common cubic & third derivatives, the true $\mathbf{H}_D$ and transverse curvature & \ref{ch:limitations} \\
+--- before/sources/assemble/ch05.py
++++ after/sources/assemble/ch05.py
+@@ -7,21 +7,27 @@
+ parts = [
+ T(r"""
+ % ===================================================================
+-% CHAPTER 5: ZEROTH-ORDER BASELINES (IDETC 2025 testbed paper)
++% CHAPTER 5: ZEROTH-ORDER AND SCALAR BASELINES (IDETC 2025 testbed paper)
+ % ===================================================================
+-\chapter{Zeroth-Order Baselines}
++% Retitled 2026-11-23 (Plan0.5), was "Zeroth-Order Baselines": the
++% vector-to-scalar primitive is a reduction to a scalar, not a rung.
++\chapter{Zeroth-Order and Scalar Baselines}
+ \label{ch:zeroth}
+ 
+-\section{Direction-Only Navigation}
++\section{Navigation Without the Velocity Gradient}
+ \label{sec:ch5:intro}
+ 
+ % New text
+-The primitives in this chapter steer on the robots' readings without
+-assembling the velocity gradient. The vector-sum primitive averages the
+-sensed vectors, and the vector-to-scalar primitive follows the slope of
+-the sensed magnitude. Both supply a heading. They were run on the testbed
+-of Chapter~\ref{ch:tools}, and they set the baseline for the higher rungs
+-of Section~\ref{sec:ch4:ladder}.
++Each robot on the testbed of Chapter~\ref{ch:tools} reads the local flow
++and knows its own position. The primitives in this chapter steer on those
++readings without assembling the velocity gradient. The vector-sum
++primitive averages the sensed vectors, the zeroth-order fit of
++Section~\ref{sec:ch4:ladder}, so it steers on the flow itself. The
++vector-to-scalar primitive keeps only the magnitude of each reading and
++follows the slope of that speed. It reduces the vector field to a scalar
++field, which is a reduction of dimension and not a rung of the ladder.
++Both were run on the testbed, and they set the baseline for the
++first-order fit.
+ 
+ """ + IDC.format('Sec. 2.5') + r"""
+ We implemented two adaptive navigation
+@@ -312,20 +318,27 @@
+ \end{tabular}
+ \end{table}
+ 
+-\section{Direction Without Location}
++\section{Summary}
+ \label{sec:ch5:summary}
+ 
+-% New text
+-Both primitives reached their target when the field carried the cluster
+-there. On the sinking vortex the flow itself points inward, and the
+-vector-sum primitive settled about 0.1~m from the center. On the fixed
+-vortex the vector-to-scalar primitive descended the magnitude to within
+-0.2~m. Orbiting was different. A heading keeps the cluster tangent to the
+-flow, and nothing in it measures the distance to the center, so the late
+-turns carried the cluster steadily outward. Those turns are late because of
+-a delay and a lag that Section~\ref{sec:ch2:dynamics} fits to the hardware. Correcting that drift needs the
+-location of the center itself, which the three robots can estimate from
+-the same readings once they assemble the Jacobian.
++% New text. Rewritten 2026-11-23 (Plan0.5), was "Direction Without
++% Location": the vector-to-scalar primitive does not ride the flow, so the
++% old first sentence did not hold for it.
++The vector-sum primitive reached its target only when the flow carried the
++cluster there. On the sinking vortex the flow itself points inward, and
++the cluster settled about 0.1~m from the center. On the fixed vortex the
++flow circles the center, and the cluster circled with it. A heading keeps
++the cluster tangent to the flow, and nothing in it measures the distance
++to the center, so the late turns carried the cluster steadily outward.
++Those turns are late because of a delay and a lag that
++Section~\ref{sec:ch2:dynamics} fits to the hardware. The vector-to-scalar
++primitive reached the center of the fixed vortex by another route. It
++descended the speed to within 0.2~m, since the speed of this field is
++least at its center. The speed is least at every critical point, however,
++so the reduction cannot say which type it reached. Correcting the drift
++and naming the type both need the location of the critical point and the
++velocity gradient around it, which the three robots can estimate from the
++same readings once they assemble the Jacobian.
+ """),
+ ]
+ 
+--- before/sources/assemble/ch06.py
++++ after/sources/assemble/ch06.py
+@@ -23,12 +23,17 @@
+ \section{Introduction}
+ \label{sec:ch6:intro}
+ 
+-% New text
+-Chapter~\ref{ch:zeroth} showed that direction-only primitives reach a
+-feature only when the field itself carries the cluster there. Orbiting a
+-fixed vortex with the vector-sum primitive drifted steadily outward,
+-because nothing in a heading measures the distance to the center. This
+-chapter moves one rung up the ladder of Section~\ref{sec:ch4:ladder}.
++% New text. Revised 2026-11-23 (Plan0.5) to separate the zeroth order from
++% the reduction to the speed.
++Chapter~\ref{ch:zeroth} showed that steering on the measured flow reaches
++a feature only when the flow carries the cluster there. Orbiting a fixed
++vortex with the vector-sum primitive drifted steadily outward, because
++nothing in a heading measures the distance to the center. Reducing the
++flow to its speed reached the center of that vortex, but the speed
++vanishes at every critical point, so the cluster could not say what it had
++reached. This chapter moves one rung up the ladder of
++Section~\ref{sec:ch4:ladder}, to the coordinate and type of the critical
++point.
+ """),
+ P('sys', r'Recovering those coordinates is harder than following a heading'),
+ P('sys', r'The implementation problem is that the local field must be reconstructed'),
+@@ -349,6 +354,18 @@
+         ('approach uses instantaneous', 'approach used instantaneous'),
+         ('and about half of the orbit fluctuation.',
+          "and about half of the orbit fluctuation. Offline, the hardware attraction estimates also named the type of both printed fields in every trial by majority vote, once each map's sensor frame was registered to the motion-capture frame.")]),
++T(r"""
++% New text, 2026-11-23 (Plan0.5): hand-off to Chapter 7. The trench
++% statement is Section 2.5's; the derivative count is Table 8.2's.
++The first-order fit gives a single velocity gradient for the whole
++formation. That is enough to locate and name a critical point, but not to
++show which way a curve through the formation runs. Where strain outweighs
++rotation, a separatrix lies along a trench of a field built from the
++velocity gradient, such as its determinant
++(Section~\ref{sec:ch3:relation}). Steering onto that trench needs the
++gradient of the field, a second derivative of the flow, and three robots
++reading at one instant cannot supply it.
++"""),
+ ]
+ 
+ write('ch06_first_order.tex', parts)
+--- before/sources/assemble/ch07.py
++++ after/sources/assemble/ch07.py
+@@ -32,10 +32,12 @@
+ \section{Introduction}
+ \label{sec:ch7:intro}
+ 
+-% New text
++% New text. Revised 2026-11-23 (Plan0.5) to pick up the hand-off of Chapter 6.
+ Chapter~\ref{ch:first_order} located isolated critical points from a
+-first-order fit. This chapter moves to the second rung of the ladder of
+-Section~\ref{sec:ch4:ladder}, where the features are curves.
++first-order fit, which gives one velocity gradient for the whole
++formation. This chapter moves to the second rung of the ladder of
++Section~\ref{sec:ch4:ladder}, where the features are curves and the
++cluster needs the velocity gradient as it varies across its footprint.
+ """),
+ P('sep', 'A vector field also carries well-defined curves.'),
+ P('sep', 'Coherent structures are typically identified in one of two ways.',
+@@ -247,6 +249,19 @@
+ P('sep', 'This paper has shown that six robots sampling at once can fit a local',
+   end='can trust its own rotation-to-strain ratio.',
+   subs=[('This paper has shown', 'This chapter has shown')]),
++T(r"""
++% New text, 2026-11-23 (Plan0.5): hand-off to Chapter 8. Every number is
++% from this chapter (Sections 7.2.2 and 7.8.3).
++These curves cost more to follow than the critical points of
++Chapter~\ref{ch:first_order}. The second-order fit needs six robots off a
++common conic, where the first-order fit needs three off a common line.
++Its pure second derivatives carry measurement noise of
++$2.53\,\sigma_{uv}/\rho^2$, which matches the largest second derivative of
++the gyre near $\sigma_{uv} = 0.007$, while the critical point estimate
++uses no second derivative at all. Each tracker also rides the trench of
++its own field, which is the separatrix only where strain outweighs
++rotation.
++"""),
+ ]
+ 
+ write('ch07_second_order.tex', parts)
+--- before/sources/assemble/ch08.py
++++ after/sources/assemble/ch08.py
+@@ -15,13 +15,18 @@
+ \chapter{Trade-Offs Across Fit Orders}
+ \label{ch:crosscutting}
+ 
+-Each rung of the ladder of Section~\ref{sec:ch4:ladder} reads more of the
+-field than the one below it, and it pays for that in robots, in formation
+-geometry, and in noise. This chapter compares the rungs on one flow, on
+-the landscapes each can read, and on those costs. Short numerical
+-experiments supply the evidence where no chapter already does.
++Chapters~\ref{ch:zeroth} to~\ref{ch:second_order} each tested one rung,
++on fields chosen for it. Each rung of the ladder of
++Section~\ref{sec:ch4:ladder} reads more of the field than the one below
++it, and it pays for that in robots, in formation geometry, and in noise.
++This chapter compares the rungs on one flow, on the landscapes each can
++read, and on those costs, and it gives one law that holds at every rung
++alike, for the steady offset of a cluster from its target. Short
++numerical experiments supply the evidence where no chapter already does.
+ 
+-\section{One Flow at Three Orders}
++% Retitled 2026-11-23 (Plan0.5), was "One Flow at Three Orders": the
++% zeroth order was not run on this flow, and the speed row is a reduction.
++\section{One Flow Read Three Ways}
+ \label{sec:ch8:one_flow}
+ 
+ % New text. Checked 2026-11-19 in experiments/thesis_ch8_one_flow.py: the
+@@ -47,21 +52,23 @@
+ $D = \tfrac{1}{2}\pi^4 A^2(\cos 2\pi X + \cos 2\pi Y)$ with $A = 0.1$,
+ which vanishes on the diamond $|X| + |Y| = 1/2$.
+ 
+-Each rung of the ladder was run on this flow, and
+-Table~\ref{tab:ch8:one_flow} records what happened.
++The first- and second-order fits were both run on this flow, as was the
++reduction to its speed, and Table~\ref{tab:ch8:one_flow} records what
++happened.
+ 
+ \begin{table}[htbp]
+ \centering
+-\caption{The gyre cell at each rung.}
++\caption{The gyre cell under the reduction to its speed and at the first
++and second orders.}
+ \label{tab:ch8:one_flow}
+ \small
+ \begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{7.2cm}}
+ \hline
+-Rung & What the cluster reads & What it did on this flow \\
++Fit & What the cluster reads & What it did on this flow \\
+ \hline
+-Zeroth & the speed & It could not tell the center from the saddles, since the speed vanishes at all of them, and it lost every orbit (Section~\ref{sec:ch6:comparison}). \\
+-First & $\hat{\mathbf{J}}$ at one point, from three robots & The sign of $\det\hat{\mathbf{J}}$ at the first step decided which critical point the cluster reached, and orbits were lost once the formation reached the diamond (Section~\ref{sec:ch6:sim_attraction}). \\
+-Second & the quadratic fit over the footprint, from six robots & Both trackers rode the separatrix, the right wall of the cell, to the saddle at its end (Section~\ref{sec:ch7:disc_clean}). \\
++Plane on the speed & the speed, from three robots & It could not tell the center from the saddles, since the speed vanishes at all of them, and it lost every orbit (Section~\ref{sec:ch6:comparison}). \\
++First order & $\hat{\mathbf{J}}$ at one point, from three robots & The sign of $\det\hat{\mathbf{J}}$ at the first step decided which critical point the cluster reached, and orbits were lost once the formation reached the diamond (Section~\ref{sec:ch6:sim_attraction}). \\
++Second order & the quadratic fit over the footprint, from six robots & Both trackers rode the separatrix, the right wall of the cell, to the saddle at its end (Section~\ref{sec:ch7:disc_clean}). \\
+ \hline
+ \end{tabular}
+ \end{table}
+@@ -82,7 +89,7 @@
+ \begin{figure}[htbp]
+     \centering
+     \includegraphics[width=0.7\textwidth]{ch8_one_flow.png}
+-    \caption{One gyre cell at three orders, in the cell coordinates of
++    \caption{One gyre cell at two orders, in the cell coordinates of
+     (\ref{eq:ch8:cell}). The shading is $D$, and the dotted diamond is
+     $\det\mathbf{J} = 0$. Dots are the 1000 starts of the first-order gyre
+     trials, blue where the cluster reached the center and orange where it
+@@ -105,6 +112,16 @@
+ vorticity, the determinant $D$, and the strain eigenvalue $s_1$ are all
+ built from the velocity gradient. Each of these is a landscape the
+ cluster can climb, descend, or follow.
++
++% Paragraph added 2026-11-23 (Plan0.5): reduce-then-fit against fit-then-reduce.
++A cluster can reach these landscapes in two ways. It can fit the vector
++field and compute the scalar from the fit, as the trackers of
++Chapter~\ref{ch:second_order} compute $D$ and $s_1$, or it can reduce each
++reading to the scalar first and fit that, as the vector-to-scalar
++primitive of Section~\ref{sec:ch5:vector_to_scalar} fits a plane to the
++speed. Only the first climbs the ladder, since only the first reconstructs
++the vector field. The second is a reduction of dimension: it discards the
++direction of the flow, which carries the type of a critical point.
+ 
+ Table~\ref{tab:ch8:scalar} shows what each fit order makes available. A
+ fit of order $k$ recovers derivatives of the field up to order $k$. A
+@@ -387,11 +404,16 @@
+ % New text. Every row of the table is a result of Chapters 5 to 7 or a
+ % statement of Chapter 9; nothing here was run for this chapter, except the
+ % fit of the vector-sum drift in Section~\ref{sec:ch6:limit_cycle}.
++% The two sentences after the law were added 2026-11-23 (Plan0.5).
+ Every primitive of this dissertation closes a loop around a target, and
+ every one settles away from it for the same reason. When some speed
+ reaches the loop uncancelled, the cluster settles offset from its target by
+ that speed divided by the loop gain. If the speed exceeds the largest
+-command the loop can issue, the cluster loses the target.
++command the loop can issue, the cluster loses the target. This law does
++not depend on the order of the fit. Every rung closes its loop through the
++same cluster controller and robot controller layers of
++Section~\ref{sec:ch4:architecture}, so the delay, lag, and dead zone of the
++robots enter every primitive alike.
+ Table~\ref{tab:ch8:offsets} lists the speeds that reached the loop in the
+ experiments.
+ 
+@@ -480,20 +502,23 @@
+ A cluster steers on a feature of its fit, and the fit stands in for the
+ flow. Each rung therefore has two features: the one the cluster steers on,
+ which belongs to the fitted polynomial, and the one it wants, which belongs
+-to the flow. Table~\ref{tab:ch8:fitted_true} gives, for each rung, when the
+-two coincide and where they came apart.
++to the flow. Table~\ref{tab:ch8:fitted_true} gives, for each rung and for
++the reduction to the speed, when the two coincide and where they came
++apart.
+ 
++% Zeroth row added and the speed row relabeled 2026-11-23 (Plan0.5).
+ \begin{table}[htbp]
+ \centering
+-\caption{The feature each rung steers on, the condition under which it is
++\caption{The feature each fit steers on, the condition under which it is
+ the true feature, and where it was seen to fail.}
+ \label{tab:ch8:fitted_true}
+ \small
+ \begin{tabular}{>{\raggedright\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.6cm}}
+ \hline
+-Rung & Steers to & It is the true feature when & It fails visibly on \\
++Fit & Steers to & It is the true feature when & It fails visibly on \\
+ \hline
+-Zeroth & the minimum of the fitted magnitude plane & the speed grows equally in every direction & the anisotropic node, where the primitive reached the critical point in 6\% of trials, and the gyre, where the speed vanishes at the center and the saddles alike (Section~\ref{sec:ch6:comparison}). \\
++Zeroth & wherever the measured flow leads & the flow converges on the feature, as at a sink & the fixed vortex, where the flow circles the center and the cluster drifted outward instead of holding an orbit (Section~\ref{sec:ch5:trials}). \\
++Plane on the speed & the minimum of the fitted speed plane & the speed grows equally in every direction & the anisotropic node, where the primitive reached the critical point in 6\% of trials, and the gyre, where the speed vanishes at the center and the saddles alike (Section~\ref{sec:ch6:comparison}). \\
+ First & the zero of the fitted affine field & the field is affine from the cluster out to the critical point & the gyre and the rotational saddle, where the estimate stayed 2.6 to 4.9~mm from the true critical point and the sign of $\det\hat{\mathbf{J}}$ set the basin (Section~\ref{sec:ch6:sim_attraction}). \\
+ Second & the trench of the fitted $D$ or $s_1$ & the rotation on the separatrix is small against the strain, which is necessary but not sufficient & the bent gyre and the Bickley jet, where each tracker rides the trench of its own field (Section~\ref{sec:ch7:beyond}). \\
+ \hline
+@@ -567,8 +592,9 @@
+ % D' = D + Omega*omega + Omega^2 (Appendix D); with omega = 0 and a pure
+ % strain s, D' = Omega^2 - s^2, and J' has eigenvalues +/- i sqrt(Omega^2 - s^2)
+ % for Omega > s. Checked numerically 2026-11-19.
+-Every rung is asked what it is looking at. The zeroth rung cannot say: the
+-speed looks the same at a saddle and a center
++Every rung is asked what it is looking at. The zeroth rung cannot say,
++since the flow at one point carries no type, and the reduction to the
++speed cannot either: the speed looks the same at a saddle and a center
+ (Section~\ref{sec:ch8:scalar}). The first names the type from the
+ eigenvalues of $\hat{\mathbf{J}}$ (Chapter~\ref{ch:first_order}). The
+ second types what it rides. At sea the tangent of the $s_1$ tracker
+--- before/sources/assemble/ch09.py
++++ after/sources/assemble/ch09.py
+@@ -14,10 +14,11 @@
+ \chapter{Limitations and Future Work}
+ \label{ch:limitations}
+ 
+-% New text
+-Each chapter states the limits of its own claims. This chapter collects
+-them. The limits of the testbed itself are given in
+-Section~\ref{sec:ch2:limitations}.
++% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 8.
++The design guidelines of Section~\ref{sec:ch8:guidelines} hold only as far
++as the evidence behind them. Each chapter states the limits of its own
++claims, and this chapter collects them. The limits of the testbed itself
++are given in Section~\ref{sec:ch2:limitations}.
+ 
+ \section{Limitations}
+ \label{sec:ch9:limitations}
+--- before/sources/assemble/ch10.py
++++ after/sources/assemble/ch10.py
+@@ -13,23 +13,96 @@
+ \section{Summary of Contributions}
+ \label{sec:ch10:summary}
+ 
+-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 7, transcribed from the published PDF
+-The testbed of Chapter~\ref{ch:tools} overcame previous testbed
+-limitations through HSV color space representation and neural network
+-calibration, achieving $R^2$ accuracies of 0.96 for direction and 0.91 for
+-magnitude while maintaining precise formation control of the robot
+-cluster. On it, the vector-sum and vector-to-scalar primitives ran in
+-continuous motion, confirming behaviors previously demonstrated only in
+-simulation. After preventive maintenance, a pooled recalibration read
+-direction to within 6.1$^\circ$ and magnitude to within 3.8\% for the
+-trained robots (Section~\ref{sec:ch2:calibration}).
++% New text, 2026-11-23 (Plan0.5). Replaces the IDETC conclusion and the
++% ported summaries of Chapters 6 and 7, which repeated those chapters word
++% for word and left out Chapter 8. Every number is restated from the
++% section it cites; none is new.
++This dissertation asked what a small cluster of robots can learn about a
++planar vector field from one synchronized set of measurements, and how it
++can steer on what it learns (Section~\ref{sec:ch1:problem}). The answer
++depends on the order of the fit that the cluster makes to those
++measurements. Each order gives the cluster a feature of the flow, costs it
++robots, formation geometry, and noise, and holds only under a condition on
++the flow.
++
++The testbed of Chapter~\ref{ch:tools} put the zeroth and first orders on
++hardware. It encodes direction in hue and magnitude in saturation on
++printed floor maps, and a cross-robot neural network calibration reads
++both with $R^2$ accuracies of 0.96 for direction and 0.91 for magnitude.
++After preventive maintenance, a pooled recalibration read direction to
++within 6.1$^\circ$ and magnitude to within 3.8\% for the trained robots
++(Section~\ref{sec:ch2:calibration}). A remeasurement of the robots'
++dynamics gave the delay, lag, and dead zone that the simulators of
++Section~\ref{sec:ch2:simulation} reproduce.
++
++At zeroth order the cluster steers on the flow itself, which one robot can
++read and several can average (Chapter~\ref{ch:zeroth}). On the testbed the
++vector-sum primitive reached the center of a sinking vortex, settling
++about 0.1~m from it, because the flow carried the cluster there. On a
++fixed vortex it circled the center and drifted steadily outward. The
++earlier simulations had not predicted the drift, and the delay and lag of
++the robots explain it. The vector-to-scalar primitive reduces the flow to
++its speed, a reduction of dimension rather than a rung, and it descended
++that speed to within 0.2~m of the fixed vortex center. The speed vanishes
++at every critical point, however, so the reduction cannot say which type
++it reached, and on the gyre cell it could not tell the center from the
++saddles.
++
++A first-order fit from three robots off a common line recovers the
++velocity gradient, and with it the location and type of a critical point
++(Chapter~\ref{ch:first_order}). In 459 hardware runs, the cluster
++converged within 0.05~m in 99\% of saddle and 91\% of vortex trials with
++three robots and in every vortex trial with four, with mean errors of
++0.034~m or less. Three-robot orbit experiments held radial bias below a
++quarter of the commanded radius from 0.20~m upward in both fields. Below
++that the orbits stayed bounded but did not track the commanded radius, and
++at 0.10~m the vortex orbit settled onto a limit cycle sized by the robots'
++delay and lag. Simulations matched to each run reproduced the saddle's
++attraction error and about half of the orbit fluctuation. The estimate
++costs three robots, and its noise does not depend on formation size: the
++scatter of the estimated critical point was flat in formation radius and
++matched $\lVert\mathbf{J}^{-1}\rVert\sigma/\sqrt{3}$ to within 6\%
++(Section~\ref{sec:ch8:noise_order}). It is the critical point of the flow
++when the field is affine from the cluster out to that point. On the gyre
++cell the field is not, and the sign of $\det\hat{\mathbf{J}}$ on the first
++cycle decided which critical point the cluster reached.
++
++A second-order fit from six robots off a common conic recovers the
++velocity gradient as a field over the formation
++(Chapter~\ref{ch:second_order}). On it, the $D$ tracker and the $s_1$
++tracker acquire and ride the trench of their field from instantaneous
++measurements, with no integration horizon and no pre-straddling. In
++simulation without noise, both traverse the double-gyre separatrix from
++every start and hold the downstream saddle. The $D$ tracker withstands
++more measurement and position noise from every start tested, while the
++$s_1$ tracker, built from objective quantities, alone holds its path under
++a rotating observer. On the Santa Barbara Channel record both acquire the
++dominant transport corridor, but under small changes to the start only the
++$D$ tracker keeps its direction. This order costs the most. The pentagon
++plus center gives $\kappa(\boldsymbol{\Phi}_2) = 8.26$, against 1.41 for
++the equilateral triangle at first order, and the transverse error of both
++trackers grows as $\rho^{-2}$ as the formation shrinks
++(Sections~\ref{sec:ch8:geometry} and~\ref{sec:ch8:noise_order}). By
++$\sigma_{uv} = 0.01$ neither tracker keeps the straddle in more than 62\%
++of trials from any start. Each tracker rides the trench of its own field,
++which is the separatrix only where strain outweighs rotation, and on the
++bent gyre and the Bickley jet the two came apart.
++
++The orders also meet on one flow. The gyre cell of
++Chapter~\ref{ch:first_order} is one cell of the double gyre of
++Chapter~\ref{ch:second_order}. On it, the curve $\det\mathbf{J} = 0$ that
++bounds the first-order basins touches the separatrix at the crest, where
++the Newton step of the $D$ tracker stalls
++(Section~\ref{sec:ch8:one_flow}). The $D$ tracker also carries the lower
++orders inside it. It signs its direction against the measured flow, and it
++latches the attraction law of Chapter~\ref{ch:first_order} once its fit
++holds a saddle (Section~\ref{sec:ch8:nesting}). One law holds at every
++order alike. A cluster settles off its target by the speed its loop does
++not cancel divided by the loop gain, from the friction ring of the
++attraction law to the limit cycle of the orbit, and with no radial loop
++the same speed produced the outward drift on the testbed
++(Section~\ref{sec:ch8:offsets}).
+ """),
+-P('sys', 'This paper presents a framework for multirobot navigation in vector fields containing critical points.',
+-  end='reproduced the saddle\'s attraction error and about half of the orbit fluctuation.',
+-  subs=[('This paper presents', 'Chapter~\\ref{ch:first_order} presented')]),
+-P('sep', 'This paper has shown that six robots sampling at once can fit a local',
+-  end='can trust its own rotation-to-strain ratio.',
+-  subs=[('This paper has shown that six robots', 'Chapter~\\ref{ch:second_order} showed, in simulation, that six robots')]),
+ 
+ T(r"""
+ % New text. Primitive library, moved from Chapter 8 on 2026-09-30.
+@@ -46,7 +119,9 @@
+ \footnotesize
+ \caption{Primitive library. Stability entries are as stated in the
+ chapter that defines each primitive, and each is local and conditional on
+-the assumptions stated there.}
++the assumptions stated there. The vector-to-scalar primitive fits no order
++of the vector field: it reduces each reading to its speed and fits a plane
++to that scalar.}
+ \label{tab:ch10:library}
+ \setlength{\tabcolsep}{3pt}
+ \begin{tabular}{>{\raggedright\arraybackslash}p{1.7cm} c c >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{2.1cm}}
+@@ -54,7 +129,7 @@
+ Primitive & Order & Robots & Steers on & Stability & Verification & Uses \\
+ \hline
+ Vector-sum & 0 & 3 & mean sensed vector & none stated & hardware, fixed and sinking vortex, 10 runs each & none \\
+-Vector-to-scalar & 0 & 3 & slope of the sensed magnitude & none stated & hardware, fixed vortex, 10 runs plus randomized starts & none \\
++Vector-to-scalar & none & 3 & slope of the sensed magnitude & none stated & hardware, fixed vortex, 10 runs plus randomized starts & none \\
+ Attraction & 1 & 3 & $\hat{\mathbf{p}}^* = -\hat{\mathbf{J}}^{-1}\hat{\mathbf{h}}$ & exponential convergence to a stationary estimate, $\tau = 1/k$ & simulation, 11 fields; hardware, 239 trials & none \\
+ Orbital & 1 & 3 & $\hat{\mathbf{p}}^*$ with radial and tangential terms & radial error $\dot{e}_r = -k_r e_r$ & simulation, 11 fields; hardware, 220 runs & none \\
+ $D$ tracker & 2 & 6 & $\hat{D}$ and $\hat{\mathbf{H}}_{D,0}$ & across-trench error bounded by $\delta/a_\perp$ for an ideal robot; local and linearized for the refit model (Appendix~\ref{app:stability}) & simulation: double gyre, three further fields, Santa Barbara Channel & measured flow (order 0); stop test and attraction law (order 1) \\
+@@ -112,8 +187,10 @@
+ % Moved from the end of the Verification Tools chapter on 2026-11-23, where
+ % its rows named concepts that later chapters define. Its paragraph on the
+ % sequence of studies was dropped, since the paragraph above says the same.
+-The claims of this dissertation rest on one habit: swap one part of the
+-system, hold the rest fixed, and see what changes.
++% 2026-11-23 (Plan0.5): was "The claims of this dissertation rest on one
++% habit", which competed with the thesis statement.
++The claims were tested with one habit: swap one part of the system, hold
++the rest fixed, and see what changes.
+ Table~\ref{tab:ch10:substitution} lists the substitutions, and each isolates
+ a single question.
+ 
+--- before/thesis_main.tex
++++ after/thesis_main.tex
+@@ -249,9 +249,9 @@
+ network calibration achieves an encoding-decoding $R^2$ of 0.96 in direction
+ and 0.91 in magnitude. After maintenance, a recalibration with pooled
+ training reads direction to within 6.1$^\circ$ and magnitude to within
+-3.8\% for the trained robots. On the testbed, direction-only primitives
+-reach a target the flow carries them to, but drift outward when asked to
+-orbit. A first-order fit from a minimum of three robots estimates critical
++3.8\% for the trained robots. On the testbed, steering on the measured
++flow reaches a target only when the flow carries the cluster there, and it
++drifts outward when asked to orbit. A first-order fit from a minimum of three robots estimates critical
+ point locations without prior field knowledge, using only real-time local
+ measurements. In 459 hardware runs with three and four robots, the
+ cluster converged to within 0.05~m of the critical point in 99\% of saddle
+@@ -270,11 +270,12 @@
+ strain tracker, which is built from objective quantities, holds the same
+ path. On Santa Barbara Channel radar currents, both primitives acquire the
+ dominant transport corridor, but under small changes to the start only the
+-determinant tracker keeps its downstream direction. Across the three rungs,
+-the noise on a fitted coefficient grows as the inverse formation radius
+-raised to the order of the coefficient, and the steady offset of a cluster
+-from its target is the speed that its loop does not cancel divided by the
+-loop gain. At each rung the feature the cluster steers to belongs to its
++determinant tracker keeps its downstream direction. Across the rungs, the
++noise on a fitted coefficient grows as the inverse formation radius raised
++to the order of the coefficient. Independent of fit order, a cluster
++settles off its target by the speed that its loop does not cancel divided
++by the loop gain, and with no loop to oppose it the same speed produced
++the outward drift on the testbed. At each rung the feature the cluster steers to belongs to its
+ fit, and it is the feature of the flow only under a condition on the flow,
+ such as strain that outweighs rotation on a separatrix.
+ 

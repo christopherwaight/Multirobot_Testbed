@@ -32,10 +32,12 @@ T(r"""
 \section{Introduction}
 \label{sec:ch7:intro}
 
-% New text
+% New text. Revised 2026-11-23 (Plan0.5) to pick up the hand-off of Chapter 6.
 Chapter~\ref{ch:first_order} located isolated critical points from a
-first-order fit. This chapter moves to the second rung of the ladder of
-Section~\ref{sec:ch4:ladder}, where the features are curves.
+first-order fit, which gives one velocity gradient for the whole
+formation. This chapter moves to the second rung of the ladder of
+Section~\ref{sec:ch4:ladder}, where the features are curves and the
+cluster needs the velocity gradient as it varies across its footprint.
 """),
 P('sep', 'A vector field also carries well-defined curves.'),
 P('sep', 'Coherent structures are typically identified in one of two ways.',
@@ -133,7 +135,8 @@ P('sep', 'This paper fills two blocks of the first layer:',
 P('sep', 'In the robot controller layer, each robot follows its velocity command',
   end='behind every figure are available from the authors on request.',
   subs=[('through the model that \\cite{10} identified on the Decabot indoor',
-         'through the model of Section~\\ref{sec:ch2:dynamics}, identified on the Decabot indoor')]),
+         'through the model of Section~\\ref{sec:ch2:dynamics}, identified on the Decabot indoor'),
+        (' The simulation code and the scripts\nbehind every figure are available from the authors on request.', '')]),
 
 T(r"""
 \section{The $D$ Tracker}
@@ -169,7 +172,11 @@ P('sep', 'Both trackers pull the cluster onto the trench through one saturated l
         ('estimate error\n\\cite{10}. The result', 'estimate error\n(Section~\\ref{sec:ch6:stability}). The result'),
         ('saddles (Section~\\ref{sec:dg_example}). The $s_1$', 'saddles (Section~\\ref{sec:ch7:fit_check}). The $s_1$'),
         ('attraction law of \\cite{10}, so the cluster settles',
-         'attraction law of Chapter~\\ref{ch:first_order}, so the cluster settles')]),
+         'attraction law of Chapter~\\ref{ch:first_order}, so the cluster settles'),
+        # 2026-11-23: the bound of Chapter 6 after the exact-step fix (the lag counts as
+        # added delay). Draft_14 still prints 21.1; drop this sub once the port reads Draft_15.
+        ('below $1/(gL) = 21.1$ per unit\ntime, or 16.1 with the lag included,',
+         'below $1/\\bigl(g(L + \\tau)\\bigr) = 15.5$ per unit\ntime, or 16.1 for the exact sampled loop,')]),
 P('sep', '\\caption{Operating points. The double-gyre column is non-dimensional,',
   end='\\end{table}', back=1),
 
@@ -246,6 +253,19 @@ T(r"""
 P('sep', 'This paper has shown that six robots sampling at once can fit a local',
   end='can trust its own rotation-to-strain ratio.',
   subs=[('This paper has shown', 'This chapter has shown')]),
+T(r"""
+% New text, 2026-11-23 (Plan0.5): hand-off to Chapter 8. Every number is
+% from this chapter (Sections 7.2.2 and 7.8.3).
+These curves cost more to follow than the critical points of
+Chapter~\ref{ch:first_order}. The second-order fit needs six robots off a
+common conic, where the first-order fit needs three off a common line.
+Its pure second derivatives carry measurement noise of
+$2.53\,\sigma_{uv}/\rho^2$, which matches the largest second derivative of
+the gyre near $\sigma_{uv} = 0.007$, while the critical point estimate
+uses no second derivative at all. Each tracker also rides the trench of
+its own field, which is the separatrix only where strain outweighs
+rotation.
+"""),
 ]
 
 write('ch07_second_order.tex', parts)

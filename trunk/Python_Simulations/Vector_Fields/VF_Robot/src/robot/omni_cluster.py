@@ -32,7 +32,11 @@ class OmniCluster:
         healthy robot-runs, 3R and 4R, vortex and saddle): each robot reaches
         0.86 of its command after a 0.055 s delay and a 0.02 s first-order lag
         (the data fix delay + lag = 0.075 s), with a dead zone below 0.025 m/s
-        and a 0.3 m/s cap. Reproduce earlier models with
+        and a 0.3 m/s cap. Since 2026-11-23 the robots step this continuous
+        model exactly (Omnibot time_constant). Runs from 2026-11-16 to
+        2026-11-22 used the alpha update, which at dt 0.1 responds after
+        0.056 s instead of 0.075 s; reproduce them with momentum_alpha=
+        exp(-0.1/0.02). Reproduce earlier models with
             2026-10-29 (coulomb): stiction_model="coulomb", time_constant=0.28,
                 max_velocity=0.4, command_gain=1.0, input_delay=0.0
             before 2026-10-29: the above with stiction_model="legacy",
@@ -56,6 +60,9 @@ class OmniCluster:
         self.field = field
         self.timestep = timestep
         self.time_constant = time_constant
+        # With alpha set from time_constant and the dead zone model, the robots
+        # use the exact sampled continuous model (Omnibot time_constant, 2026-11-23).
+        self._exact_tau = time_constant if (momentum_alpha is None and stiction_model == "deadzone") else None
         if momentum_alpha is None:
             momentum_alpha = float(np.exp(-timestep / time_constant)) if time_constant > 0 else 0.0
         self.momentum_alpha = momentum_alpha
@@ -129,7 +136,8 @@ class OmniCluster:
                     stiction_threshold=self.stiction_threshold,
                     stiction_model=self.stiction_model,
                     kinetic_threshold=self.kinetic_threshold,
-                    command_gain=self.command_gain, input_delay=self.input_delay)
+                    command_gain=self.command_gain, input_delay=self.input_delay,
+                    time_constant=self._exact_tau)
             for x, y in ((x1, y1), (x2, y2), (x3, y3))
         ]
 

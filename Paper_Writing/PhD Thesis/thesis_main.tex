@@ -2,7 +2,9 @@
 % Document class: report, 12pt, letter paper, single-sided
 %
 % Structure: 10 chapters organized by estimator fit order (zeroth/first/
-% second), per the fit-order-ladder outline agreed 2026-09-29.
+% second), per the fit-order-ladder outline agreed 2026-09-29. Reordered
+% 2026-11-23 to Intro, Preliminaries, Framework, Verification Tools, then the
+% rungs; the chapter files keep their old numbers (ch02 is now Chapter 4).
 %
 % Chapter prose was rebuilt 2026-09-29 by copying from the three papers
 % (IDETC 2025, the critical-points Systems paper, Draft_11). The scripts in
@@ -241,15 +243,15 @@ Adaptive navigation is the process of modifying a robot's or a system of
 robots' motion in real time based on measurements taken while moving. This
 dissertation applies that process to vector fields and shows that the
 order of the instantaneous local fit a cluster makes to its measurements
-determines the field information available to it, and so the feature-based
-navigation it can perform. An indoor testbed encodes direction in hue and
+determines the features of a flow it can navigate and what navigating them
+costs in robots, formation geometry, and noise. An indoor testbed encodes direction in hue and
 magnitude in saturation on printed floor maps, and a cross-robot neural
 network calibration achieves an encoding-decoding $R^2$ of 0.96 in direction
 and 0.91 in magnitude. After maintenance, a recalibration with pooled
 training reads direction to within 6.1$^\circ$ and magnitude to within
-3.8\% for the trained robots. On the testbed, direction-only primitives
-reach a target the flow carries them to, but drift outward when asked to
-orbit. A first-order fit from a minimum of three robots estimates critical
+3.8\% for the trained robots. On the testbed, steering on the measured
+flow reaches a target only when the flow carries the cluster there, and it
+drifts outward when asked to orbit. A first-order fit from a minimum of three robots estimates critical
 point locations without prior field knowledge, using only real-time local
 measurements. In 459 hardware runs with three and four robots, the
 cluster converged to within 0.05~m of the critical point in 99\% of saddle
@@ -268,11 +270,14 @@ tracker from every start tested, while in a rotating-frame trial only the
 strain tracker, which is built from objective quantities, holds the same
 path. On Santa Barbara Channel radar currents, both primitives acquire the
 dominant transport corridor, but under small changes to the start only the
-determinant tracker keeps its downstream direction. Across the three rungs,
-the noise on a fitted coefficient grows as the inverse formation radius
-raised to the order of the coefficient, and the steady offset of a cluster
-from its target is the speed that its loop does not cancel divided by the
-loop gain.
+determinant tracker keeps its downstream direction. Across the rungs, the
+noise on a fitted coefficient grows as the inverse formation radius raised
+to the order of the coefficient. Independent of fit order, a cluster
+settles off its target by the speed that its loop does not cancel divided
+by the loop gain, and with no loop to oppose it the same speed produced
+the outward drift on the testbed. At each rung the feature the cluster steers to belongs to its
+fit, and it is the feature of the flow only under a condition on the flow,
+such as strain that outweighs rotation on a separatrix.
 
 \clearpage
 
@@ -310,7 +315,8 @@ $g$ & Share of a command that a robot attains, 0.86 (Section~\ref{sec:ch2:dynami
 $L$ & Transport delay of a robot command, 0.055~s \\
 $\tau$ & Actuator time constant, 0.02~s \\
 $v_c$ & Dead zone of a robot, 0.025~m/s \\
-$\alpha_{\text{mom}}$ & Momentum coefficient of the sampled robot model, $e^{-\Delta t/\tau}$ \\
+$\alpha_{\text{mom}}$ & Velocity decay of the sampled robot model over one period, $e^{-\Delta t/\tau}$ \\
+$\alpha_L$; $b_1, b_0, c_v, c_1, c_0$ & Velocity decay after the delay, $e^{-(\Delta t - L)/\tau}$; coefficients of the sampled robot model \\
 $\Delta t$ & Control period, 0.1~s (10~Hz) \\
 $\Omega$ & Rotation rate of an observer frame \\
 \end{tabular}
@@ -345,10 +351,12 @@ $\Omega$ & Rotation rate of an observer frame \\
 \setcounter{page}{1}
 \doublespacing
 
+% Order changed 2026-11-23: Preliminaries and Framework now come before
+% Verification Tools. File names and label prefixes keep the old numbers.
 \input{chapters/ch01_introduction}
-\input{chapters/ch02_verification_tools}
 \input{chapters/ch03_preliminaries}
 \input{chapters/ch04_estimation_framework}
+\input{chapters/ch02_verification_tools}
 \input{chapters/ch05_zeroth_order}
 \input{chapters/ch06_first_order}
 \input{chapters/ch07_second_order}
@@ -361,6 +369,7 @@ $\Omega$ & Rotation rate of an observer frame \\
 % ===================================================================
 \clearpage
 \singlespacing
+\phantomsection
 \addcontentsline{toc}{chapter}{References}
 
 \begin{thebibliography}{99}

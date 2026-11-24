@@ -33,17 +33,26 @@ V_MAX, GAIN = 0.04, 3.0
 # Draft_13. ROBOT_2026 is the 2026-11-16 fit to the hardware campaign that
 # OmniCluster and QuadCluster use (gain 0.86, delay 0.055 s, lag 0.02 s,
 # dead zone 0.025, cap 0.3). Draft_14 runs pass it as spec["robot"].
-ROBOT_2026 = dict(momentum_alpha=float(np.exp(-0.1 / 0.02)), stiction_model="deadzone",
+# Since 2026-11-23 the robots step the continuous model exactly (time_constant).
+# Draft_14's runs used the alpha update, which at dt 0.1 responds after 0.056 s
+# instead of 0.075 s; ROBOT_2026_ASBUILT reproduces them.
+ROBOT_2026 = dict(time_constant=0.02, stiction_model="deadzone",
                   stiction_threshold=0.025, max_velocity=0.3,
                   command_gain=0.86, input_delay=0.055)
-ROBOT_MODELS = {"legacy": {}, "2026": ROBOT_2026}
+ROBOT_2026_ASBUILT = dict(momentum_alpha=float(np.exp(-0.1 / 0.02)), stiction_model="deadzone",
+                          stiction_threshold=0.025, max_velocity=0.3,
+                          command_gain=0.86, input_delay=0.055)
+ROBOT_MODELS = {"legacy": {}, "2026": ROBOT_2026, "2026_asbuilt": ROBOT_2026_ASBUILT}
 
 
 def robot_from_env():
     """ROBOT_2026 when D14=1 is set in the environment (spawned workers inherit
-    it), else the legacy model. Used by the experiments/unsteady_dg runners."""
+    it), else the legacy model. D14_ROBOT=2026_asbuilt selects the Draft_14
+    model instead. Used by the experiments/unsteady_dg runners."""
     import os
-    return ROBOT_2026 if os.environ.get("D14") == "1" else {}
+    if os.environ.get("D14") != "1":
+        return {}
+    return ROBOT_MODELS[os.environ.get("D14_ROBOT", "2026")]
 EPS_RAW, EPS_DIM = 1e-3, 0.025
 SIM_STEPS = 500
 # Paper experiment (user 2026-07-02): ONE consistent straddling start on

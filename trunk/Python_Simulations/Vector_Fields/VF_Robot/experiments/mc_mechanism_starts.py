@@ -59,8 +59,9 @@ STARTS = {"S1": (-0.10, 0.30), "S2": (0.15, 0.25), "S3": (0.0, 0.35), "S4": (0.0
 SIGMA_D, SIGMA_S1 = 0.005, 0.002
 BINS = np.round(np.arange(-0.5, 0.5001, 0.1), 2)
 OUT_DIR = os.path.join(project_root, "experiments", "outputs", "mc_mechanism")
-# Draft_14: D14=1 runs the 2026-11-16 robot model and writes *_d14.csv.
-SUF = "_d14" if os.environ.get("D14") == "1" else ""
+# Draft_14: D14=1 runs the 2026-11-16 robot model and writes *_d14.csv
+# (D14_SUFFIX overrides _d14).
+SUF = os.environ.get("D14_SUFFIX", "_d14") if os.environ.get("D14") == "1" else ""
 os.makedirs(OUT_DIR, exist_ok=True)
 
 

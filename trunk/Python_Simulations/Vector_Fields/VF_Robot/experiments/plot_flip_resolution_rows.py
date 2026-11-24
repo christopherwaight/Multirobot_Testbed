@@ -295,7 +295,7 @@ def main():
             sys.exit("paper figure refused: a row would use placeholder data")
         name = "noise_seven_starts_col.png" if args.column else "noise_seven_starts.png"
         if D14:
-            name = name.replace(".png", "_d14.png")   # same file the paper includes
+            name = name.replace(".png", os.environ.get("D14_SUFFIX", "_d14") + ".png")   # _d14 is the file Draft_14 includes
         allc = build("A", os.path.join(FIG_DIR, name), data_for, None, paper=True, column=args.column)
     else:
         mask = zone_mask()

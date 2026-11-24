@@ -95,8 +95,8 @@ if D14:
     from _mc_common import ROBOT_2026 as ROBOT
     FRAMES = (0.0, -0.10, 0.10, -0.18, 0.18)
     SNAP_OMEGA = 0.18
-    CACHE_DIR = CACHE_DIR + "_d14"
-    FILE_TAG = "_d14"
+    FILE_TAG = os.environ.get("D14_SUFFIX", "_d14")
+    CACHE_DIR = CACHE_DIR + FILE_TAG
 N_WORKERS = int(os.environ.get("ROT_WORKERS", N_WORKERS))
 
 

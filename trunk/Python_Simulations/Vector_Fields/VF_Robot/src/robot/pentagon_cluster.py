@@ -33,12 +33,14 @@ class PentagonCluster:
 
     def __init__(self, formation_config_path, field, timestep=0.1, momentum_alpha=0.7,
                  max_velocity=0.3, stiction_threshold=0.025, stiction_model="legacy",
-                 command_gain=1.0, input_delay=0.0):
+                 command_gain=1.0, input_delay=0.0, time_constant=None):
         """
         Defaults are the legacy robot model (alpha 0.7, no delay, gain 1), which
         the ocean runs rely on. The 2026-11-16 hardware fit used by OmniCluster
         and QuadCluster is experiments/_mc_common.ROBOT_2026; pass it as
-        PentagonCluster(cfg, field, **ROBOT_2026).
+        PentagonCluster(cfg, field, **ROBOT_2026). time_constant (s) makes each
+        robot step the continuous model exactly (Omnibot time_constant,
+        2026-11-23); None keeps the alpha update.
         """
         self.field = field
         self.timestep = timestep
@@ -48,6 +50,7 @@ class PentagonCluster:
         self.stiction_model = stiction_model
         self.command_gain = command_gain
         self.input_delay = input_delay
+        self.time_constant = time_constant
 
         self._load_formation_config(formation_config_path)
         self._initialize_robots()
@@ -109,7 +112,7 @@ class PentagonCluster:
             Omnibot(coords[2*i], coords[2*i + 1], self.timestep, self.momentum_alpha,
                      max_velocity=self.max_velocity, stiction_threshold=self.stiction_threshold,
                      stiction_model=self.stiction_model, command_gain=self.command_gain,
-                     input_delay=self.input_delay)
+                     input_delay=self.input_delay, time_constant=self.time_constant)
             for i in range(6)
         ]
         print(f"Initialized 6 robots at centroid ({x_c_init:.3f}, {y_c_init:.3f})")

@@ -73,6 +73,8 @@ def random_params(cell, n, F):
              k=logu(0.1, 100.0), kt=rng.uniform(0.05, 0.5, n), kr=logu(0.1, 5.0),
              rd=logu(1e-4, F.max_rd),
              sigma_n=np.where(rng.random(n) < 0.4, 0.0, logu(1e-4, 0.1)))
+    if cell.get("v4"):
+        P["tau"] = tau       # 2026-11-23: exact step of the continuous model
     return vs.params(n, **P)
 
 

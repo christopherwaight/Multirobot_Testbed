@@ -5,7 +5,7 @@ port.PRE = 'ch4'
 parts = [
 T(r"""
 % ===================================================================
-% CHAPTER 4: COOPERATIVE ESTIMATION FRAMEWORK
+% CHAPTER 3: COOPERATIVE ESTIMATION FRAMEWORK (file ch04, moved 2026-11-23)
 % ===================================================================
 \chapter{Cooperative Estimation Framework}
 \label{ch:estimation}
@@ -54,11 +54,8 @@ P('sys', "Each robot's controller receives velocity commands and translates them
          'providing the inputs to the estimation framework of Section~\\ref{sec:ch4:estimation}.'),
         (' In simulation, each robot is modeled as a single omnidirectional point mass that follows its command after a transport delay $L$, through a first order response with actuator time constant $\\tau$, a dead zone $v_c$, and a speed limit $v_{\\max}$. The robot attains a fraction $g$ of each command, so its velocity $\\mathbf{v}_{r,i} = \\dot{\\mathbf{p}}_i$ follows', '')]),
 T(r"""
-% New text
-Section~\ref{sec:ch2:dynamics} gives the first-order lag, speed limit, and
-stiction floor identified for the Decabots, which the simulations of
-later chapters reproduce.
-
+% 2026-11-23: the pointer to Section ch2:dynamics was cut; after the reorder
+% that section comes later, in the Verification Tools chapter.
 \subsection{Cluster Space Controller Layer}
 \label{sec:ch4:cluster_space}
 
@@ -133,7 +130,9 @@ the entire cluster in cluster space variables.
 The feature estimator is the part that changes from rung to rung.
 Section~\ref{sec:ch4:estimation} describes it in general, and each of
 Chapters~\ref{ch:zeroth} to~\ref{ch:second_order} gives the control law
-that consumes it.
+that consumes it. The cluster controller and robot controller layers stay
+the same at every rung, so how the robots answer a command affects every
+primitive alike, whatever the order of its fit.
 
 \section{Local Polynomial Field Estimation}
 \label{sec:ch4:estimation}
@@ -217,14 +216,12 @@ bias for noise suppression.
 
 Table~\ref{tab:ch4:ladder} organizes this dissertation by fit order, the
 order to which the vector field itself is reconstructed from one set of
-simultaneous measurements (Section~\ref{sec:ch1:thesis}). The
-vector-to-scalar primitive fits a plane to the sensed magnitudes, which is
-a first-order fit of a scalar field, but it reconstructs the vector field
-only to zeroth order, so it sits on the lowest rung. Each rung fixes a
-failure of the one below it. The zeroth-order primitives of
-Chapter~\ref{ch:zeroth} use the mean sensed vector, or the gradient of
-the sensed magnitude, and never assemble the velocity gradient. They
-supply a heading, which drifts on an orbit. The first-order fit of
+simultaneous measurements (Section~\ref{sec:ch1:thesis}). Each rung fixes
+a failure of the one below it. The zeroth order is the flow itself: the
+measured flow at one robot, or its average over the cluster, which is the
+constant term of the fit. It supports moving along the flow or holding
+station against it. Neither measures the distance to a feature, so a
+cluster asked to orbit on it drifts. The first-order fit of
 Chapter~\ref{ch:first_order} locates and classifies a critical point, but
 it gives the velocity gradient at one point only, so one instantaneous
 first-order fit does not by itself identify a curve to follow. The second-order fit of Chapter~\ref{ch:second_order} gives the
@@ -233,17 +230,29 @@ acquire and ride a separatrix. A third-order fit from ten robots would
 recover the third derivatives the second-order trackers lack, and
 Chapter~\ref{ch:limitations} leaves it as future work.
 
+% Paragraph added 2026-11-23 (Plan0.5). The vector-to-scalar primitive was
+% the second zeroth-order row of the table; it is a reduction, not a rung.
+The vector-to-scalar primitive of Chapter~\ref{ch:zeroth} is not a rung.
+It reduces each reading to its magnitude, the speed, and then fits a plane
+to that scalar, so it needs three robots off a common line, as the first
+order does. The trackers of Chapter~\ref{ch:second_order} also steer on
+scalars, $D$ and $s_1$, but they compute them from a fit of the vector
+field. The vector-to-scalar primitive discards the direction of the flow
+before it fits anything, and with it the type of the critical point, since
+the speed vanishes at a saddle and at a center alike.
+
 \begin{table}[htbp]
 \centering
 \caption{The fit-order ladder. The minimum robot count is $n_k$ of
 (\ref{eq:ch4:nk}), and the degeneracy is the curve on which that many
-robots cannot support the fit.}
+robots cannot support the fit. The vector-to-scalar primitive is not a
+row, since it reduces the field to its speed before it fits.}
 \label{tab:ch4:ladder}
 \begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm} c >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{5.2cm} c}
 \hline
 Fit order & Robots & Degenerate on & Enabled navigation capabilities & Chapter \\
 \hline
-Zeroth & 1 & none & heading only, which drifts on orbits & \ref{ch:zeroth} \\
+Zeroth & 1 & none & moving along the flow or holding station against it; drifts on orbits & \ref{ch:zeroth} \\
 First & 3 & common line & critical points, with location, type, and orbit & \ref{ch:first_order} \\
 Second & 6 & common conic & separatrices, OECS, flow saddles as minima & \ref{ch:second_order} \\
 Third & 10 & common cubic & third derivatives, the true $\mathbf{H}_D$ and transverse curvature & \ref{ch:limitations} \\

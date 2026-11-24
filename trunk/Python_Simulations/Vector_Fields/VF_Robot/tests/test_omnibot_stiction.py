@@ -238,3 +238,80 @@ def test_four_robot_cluster_uses_the_same_robot_model():
         for k in ("stiction_model", "stiction_threshold", "momentum_alpha", "max_velocity",
                   "command_gain", "input_delay"):
             assert getattr(r, k) == getattr(ref, k), k
+
+
+# ---------------------------------------------------------------------------
+# 2026-11-23: the cluster robots must step the fitted continuous model (paper
+# Eq. 12) exactly. The alpha update they used from 2026-11-16 answered after
+# 0.056 s at dt 0.1 instead of 0.075 s, and no test ran the delay plus lag.
+# ---------------------------------------------------------------------------
+def _eq12(cmds, dt, L=0.055, tau=0.02, g=0.86, h=0.0005):
+    """Position under tau v' = -v + g u(t - L), p' = v, command j held over
+    [j dt, (j + 1) dt). Exact on an h grid that holds every switch time."""
+    e = np.exp(-h / tau)
+    p, v = np.zeros(2), np.zeros(2)
+    for i in range(int(round(len(cmds) * dt / h))):
+        j = int(np.floor((i - round(L / h)) * h / dt + 1e-9))
+        w = cmds[j] if j >= 0 else np.zeros(2)
+        p = p + tau * (1 - e) * v + g * w * (h - tau * (1 - e))
+        v = e * v + g * w * (1 - e)
+    return p
+
+
+@pytest.mark.parametrize("dt", [0.1, 0.05, 0.02])
+def test_cluster_robot_steps_the_continuous_model_exactly(dt):
+    # commands between the dead zone and the cap, where Eq. 12 applies as written
+    rng = np.random.default_rng(1)
+    n = int(round(1.0 / dt))
+    cmds = rng.uniform(0.05, 0.2, (n, 2)) * rng.choice([-1.0, 1.0], (n, 2))
+    r = _cluster(timestep=dt).robots[0]
+    r.position = np.zeros(2)
+    r.reset_dynamics()
+    for u in cmds:
+        r.command_velocity(*u)
+    assert r.position == pytest.approx(_eq12(cmds, dt), abs=1e-9)
+
+
+def test_step_command_lags_by_delay_plus_time_constant():
+    r = _cluster().robots[0]
+    r.position = np.zeros(2)
+    r.reset_dynamics()
+    for _ in range(20):
+        r.command_velocity(0.2, 0.0)
+    lag = 2.0 - r.position[0] / (0.86 * 0.2)
+    assert lag == pytest.approx(0.075, abs=1e-6)
+
+
+def _pentagon(robot):
+    import contextlib
+    import io
+    from src.robot.pentagon_cluster import PentagonCluster
+    from src.fields.field_types import AnalyticalField
+    cfg = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       "config", "formations", "pentagon_small.yaml")
+    with contextlib.redirect_stdout(io.StringIO()):
+        return PentagonCluster(cfg, AnalyticalField(lambda x, y: (0.0, 0.0)), **robot)
+
+
+def test_pentagon_robot_2026_steps_the_continuous_model_exactly():
+    from experiments._mc_common import ROBOT_2026
+    rng = np.random.default_rng(2)
+    cmds = rng.uniform(0.05, 0.2, (10, 2)) * rng.choice([-1.0, 1.0], (10, 2))
+    r = _pentagon(ROBOT_2026).robots[0]
+    r.position = np.zeros(2)
+    r.reset_dynamics()
+    for u in cmds:
+        r.command_velocity(*u)
+    assert r.position == pytest.approx(_eq12(cmds, 0.1), abs=1e-9)
+
+
+def test_pentagon_robot_2026_asbuilt_keeps_the_alpha_update():
+    from experiments._mc_common import ROBOT_2026_ASBUILT
+    r = _pentagon(ROBOT_2026_ASBUILT).robots[0]
+    assert r.time_constant is None
+    r.position = np.zeros(2)
+    r.reset_dynamics()
+    for _ in range(20):
+        r.command_velocity(0.2, 0.0)
+    lag = 2.0 - r.position[0] / (0.86 * 0.2)
+    assert lag == pytest.approx(0.0557, abs=1e-3)

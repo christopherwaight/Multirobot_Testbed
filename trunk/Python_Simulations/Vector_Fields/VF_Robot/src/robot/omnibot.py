@@ -35,7 +35,8 @@ class Omnibot:
 
     def __init__(self, x, y, timestep=0.1, momentum_alpha=0.7,
                  max_velocity=0.3, stiction_threshold=0.025, stiction_model="legacy",
-                 kinetic_threshold=None, command_gain=1.0, input_delay=0.0):
+                 kinetic_threshold=None, command_gain=1.0, input_delay=0.0,
+                 time_constant=None):
         """
         Initialize an Omnibot.
 
@@ -83,6 +84,22 @@ class Omnibot:
                 means v_k = v_s (no static excess). Ignored by other models.
             command_gain: share of the commanded velocity the robot reaches.
             input_delay: delay (s) between a command and the motion it causes.
+            time_constant: None (default) keeps the alpha update above. A
+                number tau >= 0 (stiction_model "deadzone" only) uses the
+                exact sampled solution of the continuous model (paper Eq. 12)
+                for a command held over each step (added 2026-11-23):
+                    tau dv/dt = -v + g DZ(u(t - L)),  dp/dt = v,
+                with a = e^(-dt/tau), b = e^(-(dt - Lf)/tau), Lf the
+                fractional part of the delay, u1 and u0 the commands acting
+                after and before t = Lf within the step:
+                    v' = a v + g ((1 - b) u1 + (b - a) u0)
+                    p' = p + tau (1 - a) v + g ((dt - Lf - tau (1 - b)) u1
+                                                + (Lf - tau (b - a)) u0)
+                The dead zone zeroes a command below the threshold and the
+                cap limits g |u| to max_velocity, both before the delay.
+                The alpha update with alpha = e^(-dt/tau) drops most of the
+                lag from the position at dt = 0.1 (a 0.02 s lag adds 0.7 ms
+                instead of 20 ms), so it is kept only to reproduce old runs.
         """
         self.position = np.array([x, y], dtype=float)
         self.velocity = np.array([0.0, 0.0], dtype=float)
@@ -106,6 +123,19 @@ class Omnibot:
         self._delay_frac = max(steps - self._delay_steps, 0.0)
         if self._delay_frac < 1e-9:
             self._delay_frac = 0.0
+        self.time_constant = time_constant
+        if time_constant is not None:
+            if stiction_model != "deadzone":
+                raise ValueError("time_constant (exact update) needs stiction_model 'deadzone'")
+            if time_constant < 0:
+                raise ValueError("time_constant must be >= 0")
+            dt, tau, lf = timestep, time_constant, self._delay_frac * timestep
+            a = np.exp(-dt / tau) if tau > 0 else 0.0
+            b = np.exp(-(dt - lf) / tau) if tau > 0 else 0.0
+            self.momentum_alpha = a
+            # v' = a v + g (w1 u1 + w0 u0);  p' = p + cv v + g (c1 u1 + c0 u0)
+            self._exact = dict(a=a, w1=1 - b, w0=b - a, cv=tau * (1 - a),
+                               c1=dt - lf - tau * (1 - b), c0=lf - tau * (b - a))
         self.reset_dynamics()
 
     def reset_dynamics(self):
@@ -129,6 +159,9 @@ class Omnibot:
             vx_cmd: Commanded x velocity
             vy_cmd: Commanded y velocity
         """
+        if self.time_constant is not None:
+            self._exact_step(np.array([vx_cmd, vy_cmd], dtype=float))
+            return
         # Apply momentum dynamics
         velocity_commanded = self._delayed(np.array([vx_cmd, vy_cmd], dtype=float))
         if (self.stiction_model == "deadzone"
@@ -171,6 +204,25 @@ class Omnibot:
 
         # Update position
         self.position += self.timestep * self.velocity
+
+    def _shaped(self, u):
+        """Dead zone, then the cap on the commanded speed g |u|."""
+        m = np.linalg.norm(u)
+        if m < self.stiction_threshold:
+            return np.zeros(2)
+        if self.command_gain * m > self.max_velocity:
+            return u * (self.max_velocity / (self.command_gain * m))
+        return u
+
+    def _exact_step(self, u):
+        """One step of the exact sampled continuous model (see time_constant)."""
+        self._commands.append(u)
+        d = self._delay_steps
+        u1 = self._shaped(self._commands[-1 - d])
+        u0 = self._shaped(self._commands[-2 - d])
+        c, g, v = self._exact, self.command_gain, self.velocity
+        self.position = self.position + c["cv"] * v + g * (c["c1"] * u1 + c["c0"] * u0)
+        self.velocity = c["a"] * v + g * (c["w1"] * u1 + c["w0"] * u0)
 
     def _coulomb_update(self, u):
         """Lag step with static and kinetic friction (stiction_model "coulomb").

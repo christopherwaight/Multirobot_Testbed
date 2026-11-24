@@ -4,8 +4,10 @@ title. Writes chapters/bibliography.tex and sources/bib_key_map.txt, and
 rewrites the \\cite keys in the chapter files."""
 import re, os
 TH = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')) + '/'  # PhD Thesis/
-ORDER = ['ch01_introduction', 'ch02_verification_tools', 'ch03_preliminaries',
-         'ch04_estimation_framework', 'ch05_zeroth_order', 'ch06_first_order',
+# Chapter order of thesis_main.tex (Verification Tools moved after the
+# Framework on 2026-11-23), so references number in order of first citation.
+ORDER = ['ch01_introduction', 'ch03_preliminaries', 'ch04_estimation_framework',
+         'ch02_verification_tools', 'ch05_zeroth_order', 'ch06_first_order',
          'ch07_second_order', 'ch08_crosscutting', 'ch09_limitations',
          'ch10_conclusion', 'appA_fields', 'appB_kinematics3', 'appC_kinematics6',
          'appD_frame_equivariance', 'appE_stability', 'appF_statistics']

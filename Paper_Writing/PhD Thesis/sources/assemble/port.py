@@ -19,8 +19,11 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 # paper and the Draft_11 snapshot). They are used only to keep a passage the
 # newer source cut for length but that still earns its place in the thesis;
 # every current result ports from 'sys'/'sep'.
+# 2026-11-23: 'sys' moved to the resubmitted copy in cwaight_systems_paper_revised/.
+# It differs from the old with_revisions2.tex only in its \thanks date line.
 SRC = {
-    'sys': ROOT + 'Systems Paper Revision/cwaight_systems_paper/cwaight_systems_paper_with_revisions2.tex',
+    # 2026-11-24: the submitted package moved into its _final folder (read only).
+    'sys': ROOT + 'Systems Paper Revision/cwaight_systems_paper_revised_submitted_2026-11-23_final/cwaight_systems_paper_revised/cwaight_systems_paper_with_revisions.tex',
     'sep': ROOT + 'Separatrix_and_OW_Paper/Draft_14.tex',
     'sys0': ROOT + 'Systems Paper/cwaight_systems_paper/cwaight_systems_paper.tex',
     'sep0': ROOT + 'PhD Thesis/sources/snapshots/Draft_11_6ec7e51.tex',

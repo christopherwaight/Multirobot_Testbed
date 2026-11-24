@@ -27,7 +27,8 @@ import experiments.unsteady_dg.mc_bent_double_gyre as bent
 import experiments.unsteady_dg.mc_bickley_jet as bj
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(ROOT)))),
-                   "Paper_Writing", "Separatrix_and_OW_Paper", "figures", "beyond_steady_d14.png")
+                   "Paper_Writing", "Separatrix_and_OW_Paper", "figures",
+                   "beyond_steady" + os.environ.get("D14_SUFFIX", "_d14") + ".png")
 
 
 def main():

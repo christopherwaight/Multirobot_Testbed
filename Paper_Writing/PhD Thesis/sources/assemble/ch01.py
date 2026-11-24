@@ -94,19 +94,28 @@ and the separatrices that divide it into regions.
 
 % New text
 The order of the instantaneous local fit that a cluster makes to its
-measurements determines the field information available to it, and so the
-feature-based navigation it can perform. The statement concerns what one
+measurements determines the features of a flow it can navigate and what
+navigating them costs. The statement concerns what one
 set of simultaneous measurements supports; methods that add temporal
 measurements or prior knowledge lie outside it. Fit order here means the
-order to which the vector field itself is reconstructed. A heading, or the
-slope of the sensed magnitude, read directly from the samples supports
-direction-following behaviors, which reach a target that the flow carries
-the cluster to and drift when asked to orbit. A first-order fit from three robots recovers the velocity gradient, and
+order to which the vector field itself is reconstructed. At zeroth order
+the cluster reads the flow itself, the measured flow at one robot or the
+average flow across several. That supports moving along the flow or
+holding station against it. Moving along it reaches a target only when the
+flow carries the cluster there, and it drifts when asked to orbit. Reducing
+the flow to its speed and fitting that scalar is a reduction of dimension
+and not a rung, since it discards the direction of the flow before it fits
+anything. A first-order fit from three robots recovers the velocity gradient, and
 with it the location and type of a critical point. A second-order fit
 from six robots recovers the velocity gradient as a field over the
-formation, which is enough to acquire and follow a separatrix. Each rung
-needs more robots than the one below it, and its highest-order
-coefficients are more sensitive to measurement noise.
+formation, which is enough to acquire and follow a separatrix. Each order
+costs more than the one below it. An order-$k$ fit needs at least
+$n_k = \tfrac{1}{2}(k+1)(k+2)$ robots that do not all lie on a common curve
+of degree $k$, a line at first order and a conic at second, and the noise
+on a fitted coefficient of order $q$ grows as $\rho^{-q}$ for a formation
+of radius $\rho$. The feature a cluster steers to also belongs to its fit,
+and whether it is the feature of the flow depends on a condition on the
+flow that differs at each order.
 
 \section{Contributions}
 \label{sec:ch1:contributions}
@@ -116,10 +125,11 @@ This dissertation makes seven contributions. First, it presents an indoor
 testbed for vector field adaptive navigation, with direction encoded in
 hue and magnitude in saturation on printed floor maps, and a cross-robot
 neural network calibration that reads both from the robots' color sensors
-(Chapter~\ref{ch:tools}). Second, it tests the vector-sum and
-vector-to-scalar primitives on that testbed and shows where
-direction-only navigation reaches its target and where it drifts
-(Chapter~\ref{ch:zeroth}). Third, it presents a cooperative estimation algorithm that
+(Chapter~\ref{ch:tools}). Second, it tests two baselines on that testbed
+and shows where each reaches its target and where steering on the flow
+drifts (Chapter~\ref{ch:zeroth}). The vector-sum primitive steers on the
+average flow, and the vector-to-scalar primitive reduces the flow to its
+speed. Third, it presents a cooperative estimation algorithm that
 estimates the location and type of a critical point from instantaneous
 measurements alone, and proves that three robots are the minimum for an
 unrestricted affine fit from one set of measurements
@@ -136,9 +146,11 @@ on three further fields, and on measured ocean currents
 (Chapter~\ref{ch:second_order}). The $D$ tracker tolerates more
 measurement noise, while the $s_1$ tracker, being built from objective
 quantities, holds its path under a rotating observer. Finally, it compares
-the three rungs on one flow, on formation geometry, on noise, and on steady
-offsets, and it states for each rung when the feature that it steers to is
-the feature of the flow (Chapter~\ref{ch:crosscutting}).
+the rungs on one flow, on formation geometry, and on noise, and it states
+for each rung when the feature that it steers to is the feature of the
+flow. It also shows that the steady offset of a cluster from its target
+follows one law at every rung, set by the loop and not by the fit
+(Chapter~\ref{ch:crosscutting}).
 
 \section{Publications}
 \label{sec:ch1:publications}
@@ -175,21 +187,24 @@ that lists its files, its robots, and its maps.
 \section{Dissertation Organization}
 \label{sec:ch1:organization}
 
-% New text
-Chapter~\ref{ch:tools} describes the Decabot testbed, the HSV encoding of
-vector fields, the sensor calibration, and the robot dynamics.
+% New text. Sentences reordered 2026-11-23 for the new chapter order.
 Chapter~\ref{ch:preliminaries} defines the vector field quantities the
 later chapters estimate, from critical points to objective Eulerian
 coherent structures, and the benchmark fields.
 Chapter~\ref{ch:estimation} describes the control architecture shared by
 every primitive and the local polynomial fit, and it lays out the
 fit-order ladder that organizes the rest of the dissertation.
+Chapter~\ref{ch:tools} describes the Decabot testbed, the HSV encoding of
+vector fields, the sensor calibration, the robot dynamics, and the
+simulators that use them.
 Chapters~\ref{ch:zeroth}, \ref{ch:first_order}, and~\ref{ch:second_order}
-climb that ladder one rung at a time, from direction-only primitives on
-hardware, to critical point estimation and control on hardware, to
-separatrix tracking in simulation. Chapter~\ref{ch:crosscutting} compares
-the rungs directly, on the scalar fields each makes available, on
-formation geometry, on noise, and on the number of robots.
+climb that ladder one rung at a time, from primitives that steer on the
+measured flow or its speed on hardware, to critical point estimation and
+control on hardware, to separatrix tracking in simulation.
+Chapter~\ref{ch:crosscutting} compares the rungs directly, on the scalar
+fields each makes available, on formation geometry, on noise, and on the
+number of robots, and it gives the law behind the steady offsets that
+every rung shares.
 Chapter~\ref{ch:limitations} states the limitations and future work, and
 Chapter~\ref{ch:conclusion} concludes. The appendices give the field
 definitions, the cluster kinematics for three and six robots, the frame

@@ -7,29 +7,31 @@
 \section{Introduction}
 \label{sec:ch7:intro}
 
-% New text
+% New text. Revised 2026-11-23 (Plan0.5) to pick up the hand-off of Chapter 6.
 Chapter~\ref{ch:first_order} located isolated critical points from a
-first-order fit. This chapter moves to the second rung of the ladder of
-Section~\ref{sec:ch4:ladder}, where the features are curves.
+first-order fit, which gives one velocity gradient for the whole
+formation. This chapter moves to the second rung of the ladder of
+Section~\ref{sec:ch4:ladder}, where the features are curves and the
+cluster needs the velocity gradient as it varies across its footprint.
 
 % Ported from: Draft_14.tex
-A vector field also carries well-defined curves. In a dynamic ocean flow some of these are coherent structures, boundaries that influence where floating material such as debris and larvae accumulates or separates \cite{56,50}.
+A vector field also carries well-defined curves. In a dynamic ocean flow some of these are coherent structures, boundaries that influence where floating material such as debris and larvae accumulates or separates \cite{56,43}.
 
 % Ported from: Draft_14.tex
 Coherent structures are typically identified in one of two ways. The
 first finds Lagrangian coherent structures (LCS) \cite{57}, typically as
-ridges of the finite-time Lyapunov exponent (FTLE) field \cite{52}. The
+ridges of the finite-time Lyapunov exponent (FTLE) field \cite{45}. The
 second uses instantaneous Eulerian criteria, such as the Okubo-Weiss
 parameter, which partition the flow by the local velocity gradient alone
-\cite{4,48}. This instantaneous approach has been generalized to three
+\cite{4,41}. This instantaneous approach has been generalized to three
 dimensions \cite{58}, refined to second order \cite{59}, and applied at
 scale in mesoscale eddy censuses \cite{11}. Their tradeoffs remain under
-study \cite{51,49,60,61}.
+study \cite{44,42,60,61}.
 
 % Ported from: Draft_14.tex
 Mapping these curves tells a search where floating material has gathered
-\cite{50}, and ocean sampling campaigns already steer vehicles toward
-dynamic features such as fronts \cite{23,62,22}. Without adaptive
+\cite{43}, and ocean sampling campaigns already steer vehicles toward
+dynamic features such as fronts \cite{22,62,21}. Without adaptive
 navigation, a large fleet must survey the basin and reconstruct the
 structures offline; adaptive navigation maps them locally with one small
 cluster.
@@ -37,15 +39,15 @@ cluster.
 % Ported from: Draft_14.tex
 Michini et al. travel along a presumed stable or
 unstable manifold with three robots using only local velocity
-measurements \cite{27}, an approach based on the PIM triple procedure
+measurements \cite{26}, an approach based on the PIM triple procedure
 that its authors extend to larger teams \cite{63} and to robots in a flow
-tank \cite{28}. The saddle point is addressed by neither the
+tank \cite{27}. The saddle point is addressed by neither the
 controller nor its analysis.
 Kularatne and Hsieh confirm an attracting boundary by computing the local
 FTLE field on board, at the cost of a nonzero integration horizon
 \cite{6}.
 Their analysis assumes that the robots start straddling the structure
-\cite{27,63} or that the center robot starts on it \cite{6}.
+\cite{26,63} or that the center robot starts on it \cite{6}.
 
 % Ported from: Draft_14.tex
 This chapter shows that a second-order polynomial fit of the local flow can
@@ -54,7 +56,7 @@ chapter contributes as follows.
 First, a cooperative estimator recovers the local quadratic model of
 a two-component field from one synchronized set of measurements across six
 robots, the fewest that can, extending the scalar gradient and Hessian
-estimation of \cite{15} to both components of a vector field. Second, two surrogate fields computed from that fit,
+estimation of \cite{14} to both components of a vector field. Second, two surrogate fields computed from that fit,
 the determinant field $D$ and the smaller strain eigenvalue field $s_1$,
 turn the search for a separatrix into the search for a trench, the kind of
 feature the scalar primitives of \cite{3} follow. Third, two AN
@@ -139,8 +141,8 @@ robots lie on a common conic, so a ring formation is degenerate at any
 size. A fit from more than six robots also leaves a residual, which
 carries both the measurement noise and the truncation error.
 
-We use the pentagon-plus-center formation of \cite{15} throughout. It is
-the smallest uniform ring plus center on which \cite{15} recovers a scalar
+We use the pentagon-plus-center formation of \cite{14} throughout. It is
+the smallest uniform ring plus center on which \cite{14} recovers a scalar
 Hessian exactly for quadratic signals at any orientation, and the same
 symmetry makes the noise gains of the fit here independent of heading.
 
@@ -214,9 +216,9 @@ local gradient, so unlike measurement noise it depends on the field.
 
 % Ported from: Draft_14.tex
 Lagrangian methods locate coherent structures by integrating particle
-trajectories over a finite time window \cite{57,52}. This chapter instead
+trajectories over a finite time window \cite{57,45}. This chapter instead
 reads them from the instantaneous geometry of the velocity field, as
-Eulerian coherent structures \cite{49}. Two fields computed from the
+Eulerian coherent structures \cite{42}. Two fields computed from the
 six-robot fit can mark the separatrix. The first is the determinant of the velocity
 gradient, and the second is the smaller eigenvalue of its symmetric
 part.
@@ -355,13 +357,12 @@ the heading holds its initial value.
 % Ported from: Draft_14.tex
 In the robot controller layer, each robot follows its velocity command
 through the model of Section~\ref{sec:ch2:dynamics}, identified on the Decabot indoor
-omnidirectional testbed \cite{42,30}. A robot reaches a share
+omnidirectional testbed \cite{48,29}. A robot reaches a share
 $g = 0.86$ of its command after a delay $L = 0.055$~s, through
 a first-order lag with time constant $\tau = 0.02$~s. It ignores
 commands below a dead zone $v_c = 0.025$~m/s and is capped at 0.3~m/s. A
 Python simulation integrates each robot's position by explicit Euler at the
-control period $\Delta t = 0.1$~s. The simulation code and the scripts
-behind every figure are available from the authors on request.
+control period $\Delta t = 0.1$~s.
 
 \section{The $D$ Tracker}
 \label{sec:ch7:sep_controller}
@@ -550,8 +551,8 @@ independent of the coordinate axes.
 Both trackers pull the cluster onto the trench through one saturated loop
 across it, of the form analyzed in Section~\ref{sec:ch6:stability} on the same robots. With the
 delay and gain of Section~\ref{sec:ch7:architecture}, the sampled loop is
-exponentially stable for loop gains below $1/(gL) = 21.1$ per unit
-time, or 16.1 with the lag included, and as a stable linear loop it
+exponentially stable for loop gains below $1/\bigl(g(L + \tau)\bigr) = 15.5$ per unit
+time, or 16.1 for the exact sampled loop, and as a stable linear loop it
 keeps the across-trench error bounded under a bounded estimate error
 (Section~\ref{sec:ch6:stability}). The result is local and linearized, not a guarantee for the
 full switched, saturated controller.
@@ -613,7 +614,7 @@ the centroid has stayed within 0.06 of a flow saddle for 20 consecutive
 steps, while noisy trials succeed if the centroid comes within 0.06 of
 $\mathbf{p}^*_1$. The formation straddles the separatrix when robots lie
 on both sides of $x = 0$. Because losing the straddle is the failure
-\cite{27} reports, we measure noise tolerance by retention, the fraction
+\cite{26} reports, we measure noise tolerance by retention, the fraction
 of trials that succeed and never lose the straddle once they have it.
 
 \subsection{Clean Runs}
@@ -784,7 +785,7 @@ The $D$ tracker's path depends on the frame
 (Fig.~\ref{fig:ch7:oecs_objectivity}, left). Its median largest offset is
 0.004 in the inertial frame, 0.035 at $|\Omega| = 0.10$, and
 0.063 at $|\Omega| = 0.18$, where 28 to 32\% of trials
-lose the straddle, the failure \cite{27} reports. The frame's added
+lose the straddle, the failure \cite{26} reports. The frame's added
 vorticity $2\Omega$ shifts $D'$ by (\ref{eq:ch3:D_not_objective}). On the
 separatrix the added term $\Omega\omega$ vanishes, but its transverse
 gradient $2\pi^3 A\sin\pi y_f$ does not, and against the trench's
@@ -846,7 +847,7 @@ separatrix vanishes, so both trenches lie exactly on it
 (Fig.~\ref{fig:ch7:beyond}(a)). Three further fields take these properties
 away a few at a time. Each runs without noise from the seven starts, with
 $10^4$ trials of random heading per start. The time-periodic member of
-the family of \cite{52}, with period 10, swings the separatrix sideways at
+the family of \cite{45}, with period 10, swings the separatrix sideways at
 up to 0.063 for $\epsilon = 0.1$ and 0.157 for $\epsilon = 0.25$ and puts
 shear and rotation on it. A bent gyre, constructed here, replaces $x_f$ by
 $x_f + \delta\sin\pi y_f$ in the stream function $A\sin\pi x_f\sin\pi y_f$
@@ -897,7 +898,7 @@ its heading is referenced to an inertial frame.
 % Ported from: Draft_14.tex
 The ocean experiment uses the public HFRNet U.S.~West Coast surface-current
 product for the Santa Barbara Channel on its 2~km grid \cite{66,67}, with
-the record of \cite{27}: 29 hourly frames from May 16, 2012 08:00 GMT to
+the record of \cite{26}: 29 hourly frames from May 16, 2012 08:00 GMT to
 May 17, 2012 12:00 GMT, in the same channel and month used by \cite{6}.
 Radar coverage is partial, with 74 to 87\% of the water cells valid in
 each frame. Missing cells, including land inside the coverage, are filled
@@ -918,7 +919,7 @@ when any robot lies over land on the Natural Earth 1:10 million coastline,
 so filled land cells reach only fits near the coast.
 
 An offline FTLE field, available to neither controller, serves as the
-Lagrangian reference \cite{52}. It advects a seed grid four times finer
+Lagrangian reference \cite{45}. It advects a seed grid four times finer
 than the data by fourth-order Runge-Kutta at 600~s steps, with land held
 at zero velocity. The water points at or above the 95th percentile of the
 24-h forward field anchored at the record start form a high-FTLE band that
@@ -974,7 +975,7 @@ times in 27 steps, and in the first 7~h it made 2.1~km of net progress
 against 8.4~km for the $D$ tracker. Past the patch both kept pace, a mean
 1.6 and 2.1~km from the ridge. The $D$ tracker reached land at 23~h. The
 $s_1$ tracker drifted 3.8~km off the weakening ridge in the southern
-channel, as the robots of \cite{27} also did, and remained at sea at 28~h.
+channel, as the robots of \cite{26} also did, and remained at sea at 28~h.
 
 Small changes to the shared start show which of these behaviors are
 reliable. Over 100 runs that move the start by up to 1~km, turn the
@@ -1019,3 +1020,15 @@ robustness favors the $s_1$ tracker, while noise tolerance and directional
 reliability favor the $D$ tracker. A cluster with an absolute heading
 reference, such as a compass or GNSS, gives up little by carrying the $D$
 tracker and can trust its own rotation-to-strain ratio.
+
+% New text, 2026-11-23 (Plan0.5): hand-off to Chapter 8. Every number is
+% from this chapter (Sections 7.2.2 and 7.8.3).
+These curves cost more to follow than the critical points of
+Chapter~\ref{ch:first_order}. The second-order fit needs six robots off a
+common conic, where the first-order fit needs three off a common line.
+Its pure second derivatives carry measurement noise of
+$2.53\,\sigma_{uv}/\rho^2$, which matches the largest second derivative of
+the gyre near $\sigma_{uv} = 0.007$, while the critical point estimate
+uses no second derivative at all. Each tracker also rides the trench of
+its own field, which is the separatrix only where strain outweighs
+rotation.

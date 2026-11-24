@@ -23,12 +23,17 @@ T(r"""
 \section{Introduction}
 \label{sec:ch6:intro}
 
-% New text
-Chapter~\ref{ch:zeroth} showed that direction-only primitives reach a
-feature only when the field itself carries the cluster there. Orbiting a
-fixed vortex with the vector-sum primitive drifted steadily outward,
-because nothing in a heading measures the distance to the center. This
-chapter moves one rung up the ladder of Section~\ref{sec:ch4:ladder}.
+% New text. Revised 2026-11-23 (Plan0.5) to separate the zeroth order from
+% the reduction to the speed.
+Chapter~\ref{ch:zeroth} showed that steering on the measured flow reaches
+a feature only when the flow carries the cluster there. Orbiting a fixed
+vortex with the vector-sum primitive drifted steadily outward, because
+nothing in a heading measures the distance to the center. Reducing the
+flow to its speed reached the center of that vortex, but the speed
+vanishes at every critical point, so the cluster could not say what it had
+reached. This chapter moves one rung up the ladder of
+Section~\ref{sec:ch4:ladder}, to the coordinate and type of the critical
+point.
 """),
 P('sys', r'Recovering those coordinates is harder than following a heading'),
 P('sys', r'The implementation problem is that the local field must be reconstructed'),
@@ -88,8 +93,7 @@ T(r"""
 """),
 P('sys', r'Let $\hat{\mathbf{p}}^*[j] = \mathbf{p}^* + \boldsymbol{\delta}[j]$ be the estimate at cycle',
   end='so the result there is local.',
-  subs=[(r'(\ref{eq:momentum})', r'(\ref{eq:ch2:momentum})'),
-        (r'($\alpha \approx 0$)', r'($\alpha_{\text{mom}} \approx 0$)')]),
+  subs=[(r'(\ref{eq:momentum})', r'(\ref{eq:ch2:momentum})')]),
 
 T(r"""
 \subsection{Friction and Estimate Error}
@@ -178,7 +182,7 @@ described in Sections~\ref{sec:ch2:testbed}, \ref{sec:ch2:hsv},
 \ref{sec:ch2:calibration}, and~\ref{sec:ch2:reconstruction}.
 """),
 P('sys', r'The adaptive navigation and cluster space controller layers of Section~III run in MATLAB/Simulink',
-  subs=[(r"The adaptive navigation and cluster space controller layers of Section~III run in MATLAB/Simulink on a central computer that communicates with the robots over Wi-Fi at 10~Hz: at each control cycle it receives OptiTrack positions and RGB sensor readings, computes the control laws, and returns velocity commands, which each robot's onboard computer (Intel Edison) converts into drive motor commands. ", ''),
+  subs=[(r"The adaptive navigation and cluster space controller layers of Section~III run in MATLAB/Simulink on a central computer that communicates with the robots over Wi-Fi at 10~Hz: at each control cycle it receives OptiTrack positions (error below 0.1~mm, negligible here) and RGB sensor readings, computes the control laws, and returns velocity commands, which each robot's onboard computer (Intel Edison) converts into drive motor commands. ", ''),
         ('the robot model of Section~III-C', r'the robot model of Section~\ref{sec:ch2:dynamics}')]),
 
 T(r"""
@@ -332,7 +336,11 @@ T(r"""
 """),
 P('sys', r'The modular architecture allows navigation controllers to be interchanged',
   end='and all at 0.5~m.',
-  subs=[STAB]),
+  subs=[STAB,
+        (r'The vector-to-scalar primitive \cite{48}',
+         r'The vector-to-scalar primitive of Section~\ref{sec:ch5:vector_to_scalar} \cite{48}'),
+        ('$S_i = ', '$z_i = '),
+        ('S_c', 'z_c')]),
 P('sys', r'\caption{Comparison with the vector-to-scalar (V2S) primitive in simulation', end=r'\end{table}', back=3),
 
 T(r"""
@@ -340,11 +348,23 @@ T(r"""
 \label{sec:ch6:summary}
 """),
 P('sys', r'This paper presents a framework for multirobot navigation in vector fields',
-  end='with a six-robot second-order fit.',
+  end='and about half of the orbit fluctuation.',
   subs=[('This paper presents', 'This chapter presented'),
         ('approach uses instantaneous', 'approach used instantaneous'),
         ('and about half of the orbit fluctuation.',
          "and about half of the orbit fluctuation. Offline, the hardware attraction estimates also named the type of both printed fields in every trial by majority vote, once each map's sensor frame was registered to the motion-capture frame.")]),
+T(r"""
+% New text, 2026-11-23 (Plan0.5): hand-off to Chapter 7. The trench
+% statement is Section 2.5's; the derivative count is Table 8.2's.
+The first-order fit gives a single velocity gradient for the whole
+formation. That is enough to locate and name a critical point, but not to
+show which way a curve through the formation runs. Where strain outweighs
+rotation, a separatrix lies along a trench of a field built from the
+velocity gradient, such as its determinant
+(Section~\ref{sec:ch3:relation}). Steering onto that trench needs the
+gradient of the field, a second derivative of the flow, and three robots
+reading at one instant cannot supply it.
+"""),
 ]
 
 write('ch06_first_order.tex', parts)

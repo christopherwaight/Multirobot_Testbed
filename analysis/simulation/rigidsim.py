@@ -42,18 +42,26 @@ def square(theta, diag=0.30):
     return np.stack([-h * a1, -h * a2, h * a1, h * a2], 1)
 
 
-def simulate(field, task, method, P, T, offsets, starts, dt=0.1, seed=0, stiction_model="deadzone"):
-    """Returns c (n, steps+1, 2) centroid path and phat (n, steps+1, 2) estimate (NaN at the last step)."""
+def simulate(field, task, method, P, T, offsets, starts, dt=0.1, seed=0, stiction_model="deadzone",
+             model_based=None):
+    """Returns c (n, steps+1, 2) centroid path and phat (n, steps+1, 2) estimate (NaN at the last step).
+    model_based=dict(g=, T=) adds the model-based term of a partitioned controller (Mas, Kitts and Lee 2011):
+    the command law sees the centroid predicted T ahead, c + T g u[j-1], and the command is divided by g.
+    None (default) is the controller of the paper."""
     rng = np.random.default_rng(seed)
     n, k = offsets.shape[:2]
     c = np.asarray(starts, float).copy()
     vel = np.zeros((n, 2))
+    u_prev = np.zeros((n, 2))
     al, vsn, vmax, gain = P["alpha"], P["vs"], P["vmax"], P["gain"]
     delay = float(P["delay"][0])
     steps = delay / dt
     ddel = int(np.floor(steps + 1e-9))
     fdel = steps - ddel if steps - ddel >= 1e-9 else 0.0
     hist = deque([np.zeros((n, 2))] * (ddel + 2), maxlen=ddel + 2)
+    # 2026-11-23: finite tau steps the continuous robot model exactly (vecsim.exact_coeffs)
+    exact = np.isfinite(P["tau"])[:, None]
+    EX = {k: v[:, None] for k, v in vs.exact_coeffs(P["tau"], dt, fdel * dt).items()}
     n_steps = int(round(T / dt))
     C = np.full((n, n_steps + 1, 2), np.nan)
     PH = np.full((n, n_steps + 1, 2), np.nan)
@@ -78,7 +86,8 @@ def simulate(field, task, method, P, T, offsets, starts, dt=0.1, seed=0, stictio
                 phat = c - np.stack([(gvy * ub - guy * vb) / det, (-gvx * ub + gux * vb) / det], 1)
             fb = ~np.isfinite(phat).all(1)
         PH[:, j] = phat
-        w = phat - c
+        cp = c if model_based is None else c + model_based["T"] * model_based["g"] * u_prev
+        w = phat - cp
         dist = np.hypot(w[:, 0], w[:, 1])
         with np.errstate(all="ignore"):
             wh = w / dist[:, None]
@@ -97,6 +106,9 @@ def simulate(field, task, method, P, T, offsets, starts, dt=0.1, seed=0, stictio
         if fb.any():
             vc[fb] = np.stack([U[fb].sum(1), V[fb].sum(1)], 1)
         vc[~np.isfinite(vc).all(1)] = 0.0
+        if model_based is not None:
+            vc = vc / model_based["g"]
+        u_prev = vc
         # robot model (identical robots, so one velocity per trial)
         hist.append(vc)
         ud = (1 - fdel) * hist[-1 - ddel] + fdel * hist[-2 - ddel]
@@ -109,7 +121,14 @@ def simulate(field, task, method, P, T, offsets, starts, dt=0.1, seed=0, stictio
         mag = np.hypot(new[:, 0], new[:, 1])
         with np.errstate(all="ignore"):
             new = new * np.where(mag > vmax, vmax / mag, 1.0)[:, None]
+        step = dt * new
+        if exact.any():
+            u1 = vs.shape_commands(hist[-1 - ddel], vsn, vmax, gain)
+            u0 = vs.shape_commands(hist[-2 - ddel], vsn, vmax, gain)
+            g = gain[:, None]
+            step = np.where(exact, EX["cv"] * vel + g * (EX["c1"] * u1 + EX["c0"] * u0), step)
+            new = np.where(exact, EX["a"] * vel + g * (EX["w1"] * u1 + EX["w0"] * u0), new)
         vel = new
-        c = c + dt * vel
+        c = c + step
         C[:, j + 1] = c
     return C, PH
