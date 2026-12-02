@@ -24,7 +24,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 SRC = {
     # 2026-11-24: the submitted package moved into its _final folder (read only).
     'sys': ROOT + 'Systems Paper Revision/cwaight_systems_paper_revised_submitted_2026-11-23_final/cwaight_systems_paper_revised/cwaight_systems_paper_with_revisions.tex',
-    'sep': ROOT + 'Separatrix_and_OW_Paper/Draft_14.tex',
+    # 2026-12-02: Draft_15, the exact-step rerun of Draft_14 (Plans/Draft_15_exact_model.md).
+    'sep': ROOT + 'Separatrix_and_OW_Paper/Draft_15.tex',
     'sys0': ROOT + 'Systems Paper/cwaight_systems_paper/cwaight_systems_paper.tex',
     'sep0': ROOT + 'PhD Thesis/sources/snapshots/Draft_11_6ec7e51.tex',
 }

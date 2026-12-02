@@ -73,6 +73,12 @@ formation is represented as a virtualized full degree-of-freedom
 articulating mechanism.
 """),
 P('sys', 'We refer to the group of robots as a cluster: a formation treated as a single virtual rigid body'),
+T(r'''
+% New text (2026-11-24).
+Mas et al. describe a model-based form of the kinematic controller, which
+inverts a model of each robot's closed-loop velocity response so that the
+cluster variables respond as decoupled systems \cite{sys:54}.
+'''),
 T(r"""
 % Ported from: IDETC 2025, Sec. 2.3, transcribed from the published PDF
 Cluster space control also provides a closed form method for converting

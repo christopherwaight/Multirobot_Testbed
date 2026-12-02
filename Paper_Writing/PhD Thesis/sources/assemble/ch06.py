@@ -308,6 +308,36 @@ P('sys', r'Estimation and control errors arise from four sources',
         (r'Section~\ref{sec:hw_testbed}', r'Section~\ref{sec:ch2:calibration}')]),
 
 T(r"""
+% New text. Check: analysis/simulation/thesis_conditioning.py, output
+% thesis_conditioning_out.txt (2026-11-24).
+A sweep of the triangle's shape separates the two matrices. Holding the
+formation radius at 0.17~m and opening the angle $\beta$ between two equal
+sides from $60^\circ$ to $175^\circ$ raises $\kappa(\mathbf{A})$ from 1.41
+to 40. With measurement noise of 0.02~m/s on every reading and the cluster
+0.15~m from the critical point, the median error of $\hat{\mathbf{p}}^*$
+grew from 20 to 147~mm, and the share of estimates off by more than 0.1~m
+from none to 67\%. The covariance (\ref{eq:ch6:cov}) predicted the RMS
+error within 6\% up to $\kappa(\mathbf{A}) = 3.2$ and fell short from 4.9
+on, where the noise in $\hat{\mathbf{J}}$ is no longer small against
+$\hat{\mathbf{J}}$ and the estimates develop heavy tails. In closed loop
+the attraction law ended a mean of 3~mm from the critical point with the
+equilateral shape and 84~mm at $175^\circ$.
+
+The cluster variables did not degrade the same way. Position noise of 1~mm
+on every robot moved $\beta$ and $\theta_c$ by less than $0.7^\circ$ at
+every angle with equal sides, and the condition number of the forward
+kinematics, in meters and radians, rose only from 12 to 23. A short side,
+$p:q = 1:4$, raised it to 36, the case of a side shrinking toward zero in
+\cite{sys:55}. Near a straight line the fit loses the gradient across the
+line, while the SAS variables stay defined until $\beta = 180^\circ$. Among
+triangles of one size about their centroid,
+$\kappa(\mathbf{A}) = \sqrt{3/\lambda_{\min}}$, where $\lambda_{\min}$ is the
+smaller eigenvalue of the radius-normalized second moment of the robot
+positions, so the equilateral triangle, whose second moment is isotropic,
+gives the minimum $\sqrt{2}$.
+"""),
+
+T(r"""
 \subsection{The Orbit as a Limit Cycle}
 \label{sec:ch6:limit_cycle}
 """),
@@ -328,6 +358,26 @@ give a median $T$ of 0.16~s, with quartiles of 0.15 and 0.18~s, when the
 map center is taken as the origin of the motion capture frame, and 0.14~s
 when a common center is fitted to the ten runs. The delay and lag of
 Section~\ref{sec:ch2:dynamics} give 0.125~s.
+
+% New text. Check: analysis/simulation/thesis_model_based_orbit.py, output
+% thesis_model_based_orbit_out.txt (2026-11-24).
+Section~\ref{sec:ch6:error} notes that a model-based cluster space
+controller, which cancels the modeled robot dynamics \cite{sys:54}, could
+remove the small-radius offset. A simulation supports this. The
+model-based term divides each command by $g$ and gives the orbital law the
+centroid predicted $T$ ahead, $\mathbf{p}_c + Tg\,\mathbf{u}[j-1]$, which is
+where the commands already sent will carry the cluster. On the linear
+vortex with the robot model of Section~\ref{sec:ch2:dynamics}, it reduced
+the radial bias at $r_d = 0.01$~m from 46~mm to 8~mm, and from
+$r_d = 0.05$~m upward it held the orbit within 1.2~mm of the commanded
+radius, where the controller without it is 31~mm out at 0.05~m and 8~mm at
+0.30~m. Dividing by $g$ alone raised the bias to 51~mm at 0.01~m, since the
+orbit then runs faster. The 8~mm left at 0.01~m comes from predicting a
+curved path with a straight line: there the cluster turns about one radian
+within $T$. A longer prediction removes it but pulls the larger orbits
+inside their commanded radius. With the plant gain set to 0.80 or 0.89
+while the model assumed 0.86, the bias at 0.01~m was 5 and 10~mm, and the
+attraction law still ended 22~mm from the critical point.
 """),
 
 T(r"""

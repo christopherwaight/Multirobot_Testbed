@@ -20,7 +20,7 @@ Section~\ref{sec:ch4:ladder}, to the coordinate and type of the critical
 point.
 
 % Ported from: cwaight_systems_paper_with_revisions.tex
-Recovering those coordinates is harder than following a heading, for reasons of both information and implementation. The information problem is that the location and classification of a critical point are absent from any single velocity sample; they are carried by the spatial derivatives of the field \cite{53}. A single platform must move, sample again, and difference its readings, which conflates the spatial gradient with the field's change in time and can return features that are not physically present. A distributed team removes this temporal aliasing by sampling at one instant \cite{29,26,51}, but recovering the derivatives is still not recovering the feature. Magnitude-based methods \cite{25} reduce the flow to a scalar and yield a descent direction, but the magnitude vanishes at every critical point regardless of type, and treating the two velocity components as independent scalar fields still does not locate the point. Both the coordinate and the identity are properties of the assembled linear fit. Inverting its Jacobian recovers the location where the field vanishes, and its eigenvalues determine the type \cite{7}.
+Recovering those coordinates is harder than following a heading, for reasons of both information and implementation. The information problem is that the location and classification of a critical point are absent from any single velocity sample; they are carried by the spatial derivatives of the field \cite{55}. A single platform must move, sample again, and difference its readings, which conflates the spatial gradient with the field's change in time and can return features that are not physically present. A distributed team removes this temporal aliasing by sampling at one instant \cite{29,26,53}, but recovering the derivatives is still not recovering the feature. Magnitude-based methods \cite{25} reduce the flow to a scalar and yield a descent direction, but the magnitude vanishes at every critical point regardless of type, and treating the two velocity components as independent scalar fields still does not locate the point. Both the coordinate and the identity are properties of the assembled linear fit. Inverting its Jacobian recovers the location where the field vanishes, and its eigenvalues determine the type \cite{7}.
 
 % Ported from: cwaight_systems_paper_with_revisions.tex
 The implementation problem is that the local field must be reconstructed on physical hardware from noisy distributed measurements. The conditioning of this reconstruction degrades as the formation approaches collinearity, so the sampling shape must be held by a formation controller under real actuator dynamics and communication latency. Both the estimator and the mechatronics of the cluster limit the accuracy of the recovered features.
@@ -465,13 +465,41 @@ therefore needs its sensor frame registered to its navigation frame.
 % Ported from: cwaight_systems_paper_with_revisions.tex
 Estimation and control errors arise from four sources: robot dynamics, field distortion and measurement noise, cluster geometry, and field conditioning. Sections~\ref{sec:ch6:estimation} and~\ref{sec:ch6:stability} bound the effect of each, and this section relates the errors of Sections~\ref{sec:ch6:sim} and~\ref{sec:ch6:hw} to them.
 
-Positive radial bias at small orbital radii is a result of robot dynamics. At small radii, the commanded angular rate $k_t / r_d$ is high relative to the radial correction bandwidth $gk_r$, and the outward drift from the delay and lag sets the bias (\ref{eq:ch6:orbit_cf}). The closed form matches simulation within 2~mm at every commanded radius at the settings of Section~\ref{sec:ch6:sim_setup}. Across sweeps of the gains, delay, lag, sample period, and dead zone, it matches to a median of 0.2~mm. On hardware at $r_d = 0.01$~m the vortex orbit's radial bias was 0.071~m about $\hat{\mathbf{p}}^*$, which the orbital law regulates, and 0.060~m about $\mathbf{p}^*$, so the small-radius offset arises in the closed loop. A model-based cluster space controller, which cancels the modeled robot dynamics \cite{54}, could remove it.
+Positive radial bias at small orbital radii is a result of robot dynamics. At small radii, the commanded angular rate $k_t / r_d$ is high relative to the radial correction bandwidth $gk_r$, and the outward drift from the delay and lag sets the bias (\ref{eq:ch6:orbit_cf}). The closed form matches simulation within 2~mm at every commanded radius at the settings of Section~\ref{sec:ch6:sim_setup}. Across sweeps of the gains, delay, lag, sample period, and dead zone, it matches to a median of 0.2~mm. On hardware at $r_d = 0.01$~m the vortex orbit's radial bias was 0.071~m about $\hat{\mathbf{p}}^*$, which the orbital law regulates, and 0.060~m about $\mathbf{p}^*$, so the small-radius offset arises in the closed loop. A model-based cluster space controller, which cancels the modeled robot dynamics \cite{49}, could remove it.
 
 Comparing the noise-free and reconstructed fields in simulation isolates the effect of field distortion: the fixed distortion of the printed maps appears to be a driving factor of the simulation-reality gap (Section~\ref{sec:ch6:sim_attraction}). Time-varying noise is far smaller; with the formation at rest, a robot's reading changes by about $2\times10^{-4}$~m/s between cycles, while the calibration error of Section~\ref{sec:ch2:calibration} is about 0.02~m/s and fixed at each location. In the final error of Section~\ref{sec:ch6:stability}, friction sets the spread through $v_c/k$, and the distortion sets the bias.
 
 The simulations matched to each hardware run show how much of the hardware error the model reproduces. They reproduce the saddle's attraction error, 0.026~m against 0.023~m, while the hardware vortex ends 0.4 to 1.6~cm farther from $\mathbf{p}^*$ (Table~\ref{tab:ch6:estimation_results}(a)). In orbit at $r_d = 0.01$~m the hardware bias exceeds the matched reconstructed-field simulations by 11 to 15~mm. In these runs the live estimate ran 1.7 to 2.8~cm ahead of the cluster along its motion, a lead the model omits. From $r_d = 0.30$~m the reconstructed fields produce 28 to 64\% of the hardware within-run spread and the analytical fields at most 1~mm, so the fixed distortion of the printed maps accounts for about half of it. Some errors may also have arisen from modeling discrepancies such as modeling all robots identically with the same dead zone, speed limit, and time constant, though their fitted gains range from 0.80 to 0.89.
 
-Near degenerate formation shapes, the cluster space Jacobian amplifies robot position error, and its condition number measures the amplification \cite{55}. Likewise, $\mathbf{A}$ in (\ref{eq:ch6:4}) becomes singular when the robots are collinear, and the equilateral triangle minimizes its condition number among formations of the same size when the origin is at the centroid. The remaining factor, $1/\sigma_{\min}(\hat{\mathbf{J}})$ in (\ref{eq:ch6:bound}), is an intrinsic property of the field and is not under the designer's control. A center is non-hyperbolic yet has $\det\mathbf{J} > 0$, so (\ref{eq:ch6:9}) locates it as well as any other critical point.
+Near degenerate formation shapes, the cluster space Jacobian amplifies robot position error, and its condition number measures the amplification \cite{56}. Likewise, $\mathbf{A}$ in (\ref{eq:ch6:4}) becomes singular when the robots are collinear, and the equilateral triangle minimizes its condition number among formations of the same size when the origin is at the centroid. The remaining factor, $1/\sigma_{\min}(\hat{\mathbf{J}})$ in (\ref{eq:ch6:bound}), is an intrinsic property of the field and is not under the designer's control. A center is non-hyperbolic yet has $\det\mathbf{J} > 0$, so (\ref{eq:ch6:9}) locates it as well as any other critical point.
+
+% New text. Check: analysis/simulation/thesis_conditioning.py, output
+% thesis_conditioning_out.txt (2026-11-24).
+A sweep of the triangle's shape separates the two matrices. Holding the
+formation radius at 0.17~m and opening the angle $\beta$ between two equal
+sides from $60^\circ$ to $175^\circ$ raises $\kappa(\mathbf{A})$ from 1.41
+to 40. With measurement noise of 0.02~m/s on every reading and the cluster
+0.15~m from the critical point, the median error of $\hat{\mathbf{p}}^*$
+grew from 20 to 147~mm, and the share of estimates off by more than 0.1~m
+from none to 67\%. The covariance (\ref{eq:ch6:cov}) predicted the RMS
+error within 6\% up to $\kappa(\mathbf{A}) = 3.2$ and fell short from 4.9
+on, where the noise in $\hat{\mathbf{J}}$ is no longer small against
+$\hat{\mathbf{J}}$ and the estimates develop heavy tails. In closed loop
+the attraction law ended a mean of 3~mm from the critical point with the
+equilateral shape and 84~mm at $175^\circ$.
+
+The cluster variables did not degrade the same way. Position noise of 1~mm
+on every robot moved $\beta$ and $\theta_c$ by less than $0.7^\circ$ at
+every angle with equal sides, and the condition number of the forward
+kinematics, in meters and radians, rose only from 12 to 23. A short side,
+$p:q = 1:4$, raised it to 36, the case of a side shrinking toward zero in
+\cite{56}. Near a straight line the fit loses the gradient across the
+line, while the SAS variables stay defined until $\beta = 180^\circ$. Among
+triangles of one size about their centroid,
+$\kappa(\mathbf{A}) = \sqrt{3/\lambda_{\min}}$, where $\lambda_{\min}$ is the
+smaller eigenvalue of the radius-normalized second moment of the robot
+positions, so the equilateral triangle, whose second moment is isotropic,
+gives the minimum $\sqrt{2}$.
 
 \subsection{The Orbit as a Limit Cycle}
 \label{sec:ch6:limit_cycle}
@@ -499,6 +527,26 @@ give a median $T$ of 0.16~s, with quartiles of 0.15 and 0.18~s, when the
 map center is taken as the origin of the motion capture frame, and 0.14~s
 when a common center is fitted to the ten runs. The delay and lag of
 Section~\ref{sec:ch2:dynamics} give 0.125~s.
+
+% New text. Check: analysis/simulation/thesis_model_based_orbit.py, output
+% thesis_model_based_orbit_out.txt (2026-11-24).
+Section~\ref{sec:ch6:error} notes that a model-based cluster space
+controller, which cancels the modeled robot dynamics \cite{49}, could
+remove the small-radius offset. A simulation supports this. The
+model-based term divides each command by $g$ and gives the orbital law the
+centroid predicted $T$ ahead, $\mathbf{p}_c + Tg\,\mathbf{u}[j-1]$, which is
+where the commands already sent will carry the cluster. On the linear
+vortex with the robot model of Section~\ref{sec:ch2:dynamics}, it reduced
+the radial bias at $r_d = 0.01$~m from 46~mm to 8~mm, and from
+$r_d = 0.05$~m upward it held the orbit within 1.2~mm of the commanded
+radius, where the controller without it is 31~mm out at 0.05~m and 8~mm at
+0.30~m. Dividing by $g$ alone raised the bias to 51~mm at 0.01~m, since the
+orbit then runs faster. The 8~mm left at 0.01~m comes from predicting a
+curved path with a straight line: there the cluster turns about one radian
+within $T$. A longer prediction removes it but pulls the larger orbits
+inside their commanded radius. With the plant gain set to 0.80 or 0.89
+while the model assumed 0.86, the bias at 0.01~m was 5 and 10~mm, and the
+attraction law still ended 22~mm from the critical point.
 
 \subsection{Comparison with the Vector-to-Scalar Primitive}
 \label{sec:ch6:comparison}

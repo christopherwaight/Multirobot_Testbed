@@ -237,3 +237,18 @@ existing Draft_15.tex. After apply: compile three passes (Draft_14 is 11 pages),
 `scripts/_common.py` and `SRC['sep']` in the thesis `port.py` at Draft_15, drop the Ch. 7 bound substitution in
 `ch07.py` (Draft_15 carries it), re-anchor what `all.py` reports, and write `Plans/Draft_15_numbers.md`.
 Check after the ratio column lands: the IV-E ratio bands (near 0.1, near 0.3, above 0.5) still group the rows as before.
+
+## Applied (2026-12-02, Chris: "do it")
+
+- The rerun finished 2026-12-02 10:57 (figures and summaries included). Ratio column: steady 0.01/0.03, time-periodic
+  0.12/0.07 and 0.07/0.19, bent 0.25/0.33 and 0.52/0.54, Bickley 0.61/0.63. The IV-E ratio bands still group the rows
+  as before (0.1: time-periodic 0.1; 0.3: bent 0.1; above 0.5: bent 0.2 and Bickley).
+- `apply_draft15.py --apply` wrote `Draft_15.tex` and copied the three oecs figures into `figures/`. Three passes:
+  0 errors, 0 overfull, 0 undefined. 12 pages; only reference [37] is on page 12 (Draft_14 is 11). Trimming two lines
+  would restore 11 pages, for example dropping "when the lag is treated as added delay" in III-D or "with each command
+  held over the period" in III-A. Not done; Chris's call.
+- `scripts/_common.py` `TEX_FILE` and thesis `port.py` `SRC['sep']` now point at Draft_15. Thesis `ch07.py`: figure
+  names to `_d15` (thesis copies `ch7_*.png` replaced; old ones in the session scratchpad), the temporary bound
+  substitution removed, the end anchor "it ends \rev{0.140} to \rev{0.141} away." re-anchored, and the new III-A
+  citation of [10] (the critical points paper, Chapter 6 in the thesis) removed by substitution.
+- `experiments/draft14/outputs/extra_summaries_d15.txt` saved.

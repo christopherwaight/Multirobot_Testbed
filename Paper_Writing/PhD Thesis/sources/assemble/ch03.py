@@ -59,6 +59,13 @@ $D = \det\mathbf{J}$ combines both parts.
 """),
 P('sep', 'For incompressible flow the determinant is a negative multiple of the',
   end='it is rotation-dominated.'),
+T(r'''
+% New text (2026-11-24).
+The partition also sorts where material carried by the flow mixes. In
+simulations of flow through heterogeneous porous media, de Barros et al.
+found that local mixing of a dissolved scalar rises strongly where strain
+dominates and changes little where vorticity dominates \cite{th:1}.
+'''),
 
 T(r"""
 \section{Objective Eulerian Coherent Structures}

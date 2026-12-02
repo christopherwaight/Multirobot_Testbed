@@ -172,12 +172,10 @@ New:
 ```
 P('sys', 'We refer to the group of robots as a cluster: a formation treated as a single virtual rigid body'),
 T(r'''
-% New text (2026-11-24). CHECK before apply: that the Simulink cluster
-% controller has no model term.
+% New text (2026-11-24).
 Mas et al. describe a model-based form of the kinematic controller, which
 inverts a model of each robot's closed-loop velocity response so that the
-cluster variables respond as decoupled systems \cite{sys:54}. The
-controller here omits that term.
+cluster variables respond as decoupled systems \cite{sys:54}.
 '''),
 ```
 

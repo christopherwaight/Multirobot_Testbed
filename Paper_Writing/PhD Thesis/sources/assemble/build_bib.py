@@ -11,7 +11,7 @@ ORDER = ['ch01_introduction', 'ch03_preliminaries', 'ch04_estimation_framework',
          'ch07_second_order', 'ch08_crosscutting', 'ch09_limitations',
          'ch10_conclusion', 'appA_fields', 'appB_kinematics3', 'appC_kinematics6',
          'appD_frame_equivariance', 'appE_stability', 'appF_statistics']
-PREFER = {'sys': 0, 'idc': 1, 'sep': 2}   # full journal names first
+PREFER = {'sys': 0, 'idc': 1, 'sep': 2, 'th': 3}   # full journal names first; th: thesis-only
 
 entries = {}
 for f in ['bib_sources.tex', 'bib_idetc.tex']:

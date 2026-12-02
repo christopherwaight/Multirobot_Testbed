@@ -46,6 +46,15 @@ P('sep', 'Mapping these curves tells a search where floating material has gather
   end='structures offline; adaptive navigation maps them locally with one small', extra=1),
 P('sep', 'Michini et al. travel along a presumed stable or',
   end='\\cite{26,27} or that the center robot starts on it \\cite{29}.'),
+T(r'''
+% New text (2026-11-24).
+Other work learns a model of the whole flow. Kumar et al. estimate the
+parameters of a flow model jointly with the positions of the robots it
+carries, on a wind-driven double gyre and on Gulf of Mexico currents
+\cite{th:3}. Li et al. choose where to sample next to learn a flow model
+with Koopman operators, on the Bickley jet and on ocean currents
+\cite{th:4}. Neither steers the robots onto a coherent structure.
+'''),
 P('sep', 'This paper shows that a second-order polynomial fit of the local flow can',
   end='indicates when either trench likely marks a separatrix.',
   subs=[('This paper shows', 'This chapter shows'),
@@ -136,6 +145,7 @@ P('sep', 'In the robot controller layer, each robot follows its velocity command
   end='behind every figure are available from the authors on request.',
   subs=[('through the model that \\cite{10} identified on the Decabot indoor',
          'through the model of Section~\\ref{sec:ch2:dynamics}, identified on the Decabot indoor'),
+        ('with each command held over the period \\cite{10}.', 'with each command held over the period.'),
         (' The simulation code and the scripts\nbehind every figure are available from the authors on request.', '')]),
 
 T(r"""
@@ -173,10 +183,7 @@ P('sep', 'Both trackers pull the cluster onto the trench through one saturated l
         ('saddles (Section~\\ref{sec:dg_example}). The $s_1$', 'saddles (Section~\\ref{sec:ch7:fit_check}). The $s_1$'),
         ('attraction law of \\cite{10}, so the cluster settles',
          'attraction law of Chapter~\\ref{ch:first_order}, so the cluster settles'),
-        # 2026-11-23: the bound of Chapter 6 after the exact-step fix (the lag counts as
-        # added delay). Draft_14 still prints 21.1; drop this sub once the port reads Draft_15.
-        ('below $1/(gL) = 21.1$ per unit\ntime, or 16.1 with the lag included,',
-         'below $1/\\bigl(g(L + \\tau)\\bigr) = 15.5$ per unit\ntime, or 16.1 for the exact sampled loop,')]),
+        ]),
 P('sep', '\\caption{Operating points. The double-gyre column is non-dimensional,',
   end='\\end{table}', back=1),
 
@@ -194,9 +201,9 @@ T(r"""
 \label{sec:ch7:disc_clean}
 """),
 FIG('\\caption{$s_1$ tracker versus $D$ tracker from seven matched starts',
-    'traverse_vs_logic_c_seven_d14.png', 'ch7_traverse_vs_logic_c_seven.png', '0.9\\textwidth'),
+    'traverse_vs_logic_c_seven_d15.png', 'ch7_traverse_vs_logic_c_seven.png', '0.9\\textwidth'),
 FIG('\\caption{The six robots from start S1 (star) under both trackers,',
-    'separatrix_formation_seven_d14.png', 'ch7_separatrix_formation_seven.png', '0.9\\textwidth'),
+    'separatrix_formation_seven_d15.png', 'ch7_separatrix_formation_seven.png', '0.9\\textwidth'),
 P('sep', 'Without noise, both trackers acquire the separatrix, traverse it in the',
   end='against under \\rev{0.001} for the $D$', extra=1),
 T(r"""
@@ -204,7 +211,7 @@ T(r"""
 \label{sec:ch7:disc_noise}
 """),
 FIG('\\caption{Downstream-saddle success of both trackers from the seven starts of',
-    'noise_seven_starts_col_d14.png', 'ch7_noise_seven_starts.png', '0.65\\textwidth'),
+    'noise_seven_starts_col_d15.png', 'ch7_noise_seven_starts.png', '0.65\\textwidth'),
 P('sep', 'Both primitives sweep measurement and position noise separately from the',
   end='and \\rev{85}\\% of trials without changing success.',
   subs=[FIT]),
@@ -213,16 +220,16 @@ T(r"""
 \label{sec:ch7:rotating}
 """),
 FIG('\\caption{Rotating-observer trial from S1 (star)',
-    'objectivity_rotating_d14.png', 'ch7_objectivity_rotating.png', '0.9\\textwidth'),
+    'objectivity_rotating_d15.png', 'ch7_objectivity_rotating.png', '0.9\\textwidth'),
 P('sep', 'A cluster can sense the water without error and still see the flow from a',
-  end='it ends \\rev{0.138} away.',
+  end='it ends \\rev{0.140} to \\rev{0.141} away.',
   subs=[('(\\ref{eq:D_not_objective})', '(\\ref{eq:ch3:D_not_objective})')]),
 T(r"""
 \subsection{Beyond the Steady Gyre}
 \label{sec:ch7:beyond}
 """),
 FIG('\\caption{Each tracker rides a trench of its own field.',
-    'beyond_steady_d14.png', 'ch7_beyond_steady.png', '\\textwidth', star=True),
+    'beyond_steady_d15.png', 'ch7_beyond_steady.png', '\\textwidth', star=True),
 P('sep', '\\caption{Noise-free outcomes beyond the steady gyre', end='\\end{table}', back=1),
 P('sep', 'The steady double gyre is kind to both trackers.',
   end='its heading is referenced to an inertial frame.',

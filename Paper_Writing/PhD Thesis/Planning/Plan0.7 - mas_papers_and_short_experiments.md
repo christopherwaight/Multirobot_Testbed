@@ -193,3 +193,9 @@ Ch. 8 Ryan and Speyer, Koren and Borenstein, Mas 2009, Ch. 7 Kumar and Li, Ch. 4
 Simulink cluster controller has no model term). Not drafted: Lee 2020 (venue unconfirmed), Cochran and Krstic,
 Zhong, Haller 2016, and Mas 2009 for Sec. 3.2.1 (it measured one robot's axis independence, not independence of
 readings across robots). Checked on a scratch copy: all chapters port, 74 references.
+
+## Plan 0.8 applied (2026-12-02, Chris: "do it")
+
+Applied with the Ch. 4 sentence "The controller here omits that term" removed first (not verifiable for the Simulink
+cluster controller). Rebuilt together with the port of Draft_15 (see the Separatrix `Plans/Draft_15_exact_model.md`):
+74 references.

@@ -171,13 +171,21 @@ $\mathbf{p}^*$,
 and $\mathbf{J}^{\top}\mathbf{J}$ is positive definite whenever
 $\det\mathbf{J} \neq 0$, whatever the type. Every nondegenerate critical
 point is therefore a minimum of the magnitude, saddles included.
+Descending a scalar is also the principle of potential-field navigation,
+and traps at local minima head the limitations of that method that Koren
+and Borenstein identified \cite{th:5}.
 Descending the magnitude reaches a critical point but cannot say which
 type it reached, since a saddle and a center can present the same
 magnitude landscape. The first-order estimate of
 Chapter~\ref{ch:first_order} attacks the same zero directly. Its step
 $\hat{\mathbf{p}}^* - \mathbf{p}_c = -\hat{\mathbf{J}}^{-1}\hat{\mathbf{v}}_c$
 is one Newton step toward $\mathbf{v} = \mathbf{0}$, and the same
-$\hat{\mathbf{J}}$ names the type.
+$\hat{\mathbf{J}}$ names the type. Peak-seeking control takes the same kind
+of step on a scalar. Ryan and Speyer estimated the gradient and Hessian of
+an unknown performance function with a Kalman filter over the measurements
+one plant gathers as it moves, then stepped toward the extremum by Newton's
+method \cite{th:2}. The cluster's estimate is instead a fit to readings
+taken at one time by robots at different points.
 
 A closed-loop test confirms this with the three-robot simulator of
 Chapter~\ref{ch:first_order}, on the robot model of
@@ -230,7 +238,10 @@ a cubic fit in two ways at once. Their null space is two-dimensional,
 the circle times any line through the center robot.
 
 A formation that avoids these curves can still come close to them, and
-its condition number indicates how much the fit amplifies noise.
+its condition number indicates how much the fit amplifies noise. Mas et
+al. used the same measure for the cluster space Jacobian, whose error in
+the cluster variables grows as a formation nears a singular shape
+\cite{sys:55}.
 Table~\ref{tab:ch8:geometry} lists the formations of this dissertation and
 candidates for a cubic fit, with $\kappa$ computed on the
 radius-normalized formation matrix of Section~\ref{sec:ch7:sensitivity}.
