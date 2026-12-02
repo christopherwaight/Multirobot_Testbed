@@ -179,3 +179,61 @@ The Draft_14 names in this table match its `\includegraphics` lines (checked 202
   (substitution "($\alpha \approx 0$)"); the other eight chapters port cleanly and pick up the new numbers on the
   next build. Re-anchor those two, then rebuild.
 - The outside review's minor items (planned, not applied).
+
+## Final values (2026-12-02; all runs done except the Table II ratio column)
+
+Supersedes the provisional tables above. Sources: `experiments/draft14/outputs/` and `experiments/outputs/` d15
+files; the radius sweeps finished 2026-11-26; `path_ratio_d15_10k.csv` (ratio column) is still running.
+
+| Where | Draft_14 | Draft_15 | Unrounded |
+|---|---|---|---|
+| III-D bound | 21.1, 16.1 | 15.5, 16.1 | 1/(0.86 * 0.075); exact loop |
+| IV-B basin | 0.40, 0.25 | 0.40, 0.25 | unchanged at 10^4 |
+| IV-B D settles from p1* | 0.005 to 0.006 | 0.004 to 0.005 | 0.0039 to 0.0046 |
+| IV-B s1 within | 0.009 | 0.021 | 0.0170 to 0.0209 |
+| IV-B s1 wiggle below y = -0.19 (S6, S7); D | 0.004; under 0.001 | 0.004 to 0.005; under 0.001 | 0.0042, 0.0048; 0.0009, 0.0007 (one fixed definition, see above) |
+| IV-C max retention at 0.01 | 62 | 62 | 62.4 (S5 D) |
+| IV-C D 50 % level, rho 0.05 to 0.075 | 5.1, 5.1 | 5.2, 5.1 | 5.16 (S3), 5.14 (S4) |
+| IV-C D never below 50 % at rho 0.1125 | holds | holds | |
+| IV-C s1, rho 0.075 to 0.1125 | 2.6 | 2.7 | 2.65 (S3), 2.73 (S4) |
+| IV-C sigma_uv ratios above the origin | 4.4 to 5.7 | 4.6 to 5.9 | S1 4.57, S2 5.92, S3 5.51 |
+| at the origin | 3.7 | 3.8 | S4 3.84 |
+| from S6, S7 | 1.3 to 1.4 | 1.5 to 1.6 | 1.58, 1.51 |
+| sigma_p ratios | 2.6 to 4.6; 1.4 | 2.8 to 4.6; 1.5 | S4 2.79 to S3 4.62; S6 1.46, S7 1.46 |
+| curves cross near | 0.005 | 0.005 | about 0.0048 (S6), 0.0055 (S7) |
+| g_perp halved | 1.3 points | 1.6 points | 1.57 |
+| s1 misses at p2* | 96 to 99 % | 96 to 99 % | 0.962 to 0.986 |
+| reversal hazard top; midway | 0.14; 0.002 to 0.004 | 0.13; 0.003 to 0.004 | 0.130; 0.0027 to 0.0039 |
+| definite Hessian S6, S7; of those reaching p1*; of the rest | 95, 87; 33, 40; 80, 81 | 95, 87; 34, 42; 84, 82 | 0.953, 0.867; 0.344, 0.424; 0.836, 0.8155 |
+| S1, S2 | 75, 85 | 76, 85 | 0.764, 0.848 |
+| IV-D s1 offset inertial; rotating at most | 0.010; 0.015 | 0.012; 0.016 | 0.0116; 0.0157 |
+| IV-D s1 ends from p1* | 0.012 to 0.015 | 0.012 to 0.018 | rotating 0.0124 to 0.0150, inertial 0.0181 |
+| IV-D D offset at 0, 0.10, 0.18 | 0.004, 0.035, 0.063 | 0.004, 0.035, 0.064 | 0.0042; 0.03545 and 0.03551; 0.0640, 0.0642 |
+| IV-D D straddle lost at 0.18 | 28 to 32 % | 33 to 37 % | 0.333, 0.367 |
+| IV-D D final at 0.10; s1 | 0.072; 0.012 | 0.072; 0.012 to 0.015 | 0.0715; 0.0124 (+0.10), 0.0149 (-0.10) |
+| IV-D D final at 0.18 | 0.138 | 0.141 | 0.1403 (+0.18), 0.1410 (-0.18) |
+| Table II TP 0.1 succ, ret, rev | 97/96, 97/61, 3/4 | 97/96, 97/61, 3/4 | D 97.43, 97.43, 2.57; s1 96.11, 60.74, 3.89 |
+| Table II TP 0.25 | 40/62, 12/15, 15/26 | 38/63, 11/15, 15/27 | D 38.20, 11.33, 15.25; s1 62.54, 14.51, 26.71 |
+| Table II Bent 0.1 succ, ret, own, rev | 71/100, 67/29, 71/70, 0/<1 | 71/100, 67/25, 71/66, 0/<1 | s1 99.86, 25.45, 66.07, 0.14 |
+| Table II Bent 0.2 | 51/61, 8/9, 50/26, 0/9 | 60/61, 9/7, 57/23, 0/9 | D 59.74, 9.24, 57.41; s1 61.09, 7.01, 23.34, 8.85 |
+| Table II Bickley succ, rev | 9/0, 20/0 | 12/0, 22/0 | D 11.55, 21.86 |
+| Table II ratio column | 0.01/0.02 ... 0.61/0.62 | pending | `path_ratio_d15_10k.csv` |
+| IV-E s1 own vs separatrix retention, delta 0.1 | 70 vs 29 | 66 vs 25 | 66.07, 25.45 |
+| IV-E retention by ratio band | 97; 29 to 67; at most 9 | 97; 25 to 67; at most 9 | bands pending the ratio column |
+| IV-E Bickley s1 end offset | 0.007 | 0.008 | 0.00751 |
+| IV-E D on the Bickley jet | 9 % | 12 % | 11.55 |
+| IV-E s1 straddle kept, eps 0.1 | 61 % | 61 % | 60.74 |
+| IV-E "every successful trial ... within 0.1" | | 99.8 % (24764 trials) | still not "every" |
+| IV-E bent D from S6/S7 ends at the corner saddle | every trial | every trial | 40000 timeouts |
+
+## Batch (2026-12-02, queued)
+
+`Plans/apply_draft15.py` (dry run by default) copies Draft_14 to Draft_15.tex and applies 34 exact-match edits: the
+header note, III-A (exact step, with [10]), III-D (bound 15.5 with the lag as delay, 16.1 exact; thresholds compared
+against the exact bound), every number in the final-values table, Table II with its ratio column computed from
+`path_ratio_d15_10k.csv`, the IV-E "every" changed to 99.8 %, and the five figure files switched to `_d15`. Review copy:
+`Plans/Draft_15_batch.md`. `--apply` refuses until the ratio file and the d15 figures exist, and never overwrites an
+existing Draft_15.tex. After apply: compile three passes (Draft_14 is 11 pages), point `TEX_FILE` in
+`scripts/_common.py` and `SRC['sep']` in the thesis `port.py` at Draft_15, drop the Ch. 7 bound substitution in
+`ch07.py` (Draft_15 carries it), re-anchor what `all.py` reports, and write `Plans/Draft_15_numbers.md`.
+Check after the ratio column lands: the IV-E ratio bands (near 0.1, near 0.3, above 0.5) still group the rows as before.
