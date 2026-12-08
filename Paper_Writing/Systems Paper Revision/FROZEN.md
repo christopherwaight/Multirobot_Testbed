@@ -1,5 +1,15 @@
 # Systems Journal resubmission: FROZEN 2026-11-23
 
+**SUBMITTED** as ISJ-RE-26-22639.R1; the editorial office confirmed it. Uploaded to the portal early on 2026-11-24 (deadline 24-Nov-2026); the documents are dated November 23, 2026.
+The uploaded version is commit `a257177`, tag `systems-resubmission-2026-11-23-final`, zip `cwaight_systems_paper_revised_submitted_2026-11-23_final.zip`.
+The older tag and zip further down record the morning version, which was never uploaded.
+
+Upload layout (Chris, after the commit): the package now lives in `cwaight_systems_paper_revised_submitted_2026-11-23_final/`.
+- In that folder: the clean PDF, the diff PDF, the letter `.tex`/`.pdf`, and `cwaight_systems_paper_revised.zip` (the source upload).
+- `cwaight_systems_paper_revised/` holds the source, and `cwaight_systems_paper_revised copy/` is a duplicate.
+- Both `.tex` files there match commit `a257177`.
+- The old path `cwaight_systems_paper_revised/` no longer exists, so `make_diff.sh` and `check_letter_quotes.py` would fail. Repoint them only for post-decision work in a new copy.
+
 Manuscript ISJ-RE-26-22639 (portal record ISJ-SH-26-22639), IEEE Systems Journal, Revision 1.
 Resubmitted 2026-11-23 without Dr. Kitts's final read. Original submission 2026-09-04.
 
