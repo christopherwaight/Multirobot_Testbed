@@ -128,7 +128,7 @@ def locator(ax, start, mask, theme, sz=SIZES["full"]):
         s.set_color(theme["dim"])
 
 
-def draw_panel(ax, data, axis, variant, theme, sz=SIZES["full"]):
+def draw_panel(ax, data, axis, variant, theme, sz=SIZES["full"], sparse=False):
     ax.set_facecolor(theme["bg"])
     ax.axhline(50, color=theme["dim"], linewidth=0.7, linestyle=":", zorder=1)
     cross = {}
@@ -177,6 +177,12 @@ def draw_panel(ax, data, axis, variant, theme, sz=SIZES["full"]):
     else:
         close = False
     larger = max(cs_list, key=lambda t: t[1])[0] if cs_list else None
+    if sparse:
+        # Values in the empty lower-left corner, D above s1, instead of beside the ticks.
+        for tr, c in cs_list:
+            ax.text(0.03, 0.24 if tr == "D" else 0.05, f"{c:.4f}", transform=ax.transAxes,
+                    ha="left", va="bottom", fontsize=sz["val"], color=theme[tr], fontweight="bold")
+        cs_list = []
     for tr, c in cs_list:
         below = close and tr == larger
         right = c > 0.017
@@ -202,7 +208,7 @@ def draw_panel(ax, data, axis, variant, theme, sz=SIZES["full"]):
     return cross
 
 
-def build(variant, out_path, data_for, mask, paper=False, column=False):
+def build(variant, out_path, data_for, mask, paper=False, column=False, sparse=False):
     theme = THEMES["dark" if variant == "C" else "light"]
     n = len(ROWS)
     # Paper: full text width of an IEEE two-column page, sized to fit a float page.
@@ -217,12 +223,13 @@ def build(variant, out_path, data_for, mask, paper=False, column=False):
     allc = {}
     for i, (name, start, desc) in enumerate(ROWS):
         data, placeholder = data_for[name]
-        cu = draw_panel(axes[i][0], data, "uv", variant, theme, sz)
-        cp = draw_panel(axes[i][1], data, "p", variant, theme, sz)
+        cu = draw_panel(axes[i][0], data, "uv", variant, theme, sz, sparse)
+        cp = draw_panel(axes[i][1], data, "p", variant, theme, sz, sparse)
         allc[name] = (cu, cp)
-        locator(axes[i][0], start, mask, theme, sz)
+        if not sparse:
+            locator(axes[i][0], start, mask, theme, sz)
         coord = lambda v: "0" if v == 0 else f"{v:.2f}"
-        ylab = (f"{name}\n({coord(start[0])}, {coord(start[1])})" if column
+        ylab = name if sparse else (f"{name}\n({coord(start[0])}, {coord(start[1])})" if column
                 else f"{name}  ({coord(start[0])}, {coord(start[1])})\n{desc}")
         axes[i][0].set_ylabel(ylab, fontsize=sz["ylab"], color=theme["fg"], labelpad=2 if column else 4)
         if placeholder:
@@ -279,6 +286,8 @@ def main():
     ap.add_argument("--column", action="store_true",
                     help="as --paper, but at IEEE single-column width (3.5 in), written to "
                          "figures/noise_seven_starts_col.png")
+    ap.add_argument("--sparse", action="store_true",
+                    help="no locator insets, row labels S1 to S7 only, 50%% values in the lower-left corner")
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
 
@@ -296,7 +305,8 @@ def main():
         name = "noise_seven_starts_col.png" if args.column else "noise_seven_starts.png"
         if D14:
             name = name.replace(".png", os.environ.get("D14_SUFFIX", "_d14") + ".png")   # _d14 is the file Draft_14 includes
-        allc = build("A", os.path.join(FIG_DIR, name), data_for, None, paper=True, column=args.column)
+        allc = build("A", os.path.join(FIG_DIR, name), data_for, None, paper=True, column=args.column,
+                     sparse=args.sparse)
     else:
         mask = zone_mask()
         allc = None
