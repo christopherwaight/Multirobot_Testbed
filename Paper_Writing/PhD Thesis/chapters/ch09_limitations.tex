@@ -4,7 +4,6 @@
 \chapter{Limitations and Future Work}
 \label{ch:limitations}
 
-% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 8.
 The design guidelines of Section~\ref{sec:ch8:guidelines} hold only as far
 as the evidence behind them. Each chapter states the limits of its own
 claims, and this chapter collects them. The limits of the testbed itself
@@ -16,7 +15,6 @@ are given in Section~\ref{sec:ch2:limitations}.
 \subsection{First-Order Estimation and Control}
 \label{sec:ch9:first_order}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Several limitations constrain the current implementation and experimental validation. First, the approach is restricted to planar (2D) fields, though many applications involve three-dimensional flows; extension to 3D fields would require at minimum four non-coplanar robots for Jacobian estimation.
 
 Second, the testbed validates performance only on static fields where critical points remain fixed during operation. The static printed field approach enables precise ground truth validation but does not advect the robots: a physical flow whose outward speed grows with distance from the critical point faster than $gk$ would destabilize the attraction law, and a critical point drifting at constant speed would be trailed by that speed divided by $gk$.
@@ -27,7 +25,6 @@ Fourth, the estimator assumes the field is well approximated by an affine model 
 
 Finally, the computation is centralized (Section~\ref{sec:ch2:testbed}). The estimate needs only the positions and readings of one cycle in a common frame, so a robot receiving them from its neighbors could compute it. A dropout below three readings leaves the fit underdetermined, and latency mixes readings from different cycles into one fit. Onboard relative localization, inter-robot communication, and robustness to lower update rates and dropouts were not tested.
 
-% New text. What the fitted robot model still misses (Chapter 6).
 The fitted robot model of Section~\ref{sec:ch2:dynamics} closes part of the
 gap between simulation and hardware that Chapter~\ref{ch:zeroth} found.
 Chapter~\ref{ch:first_order} reports three differences that it leaves. The
@@ -41,7 +38,6 @@ is also unmeasured, since no run commanded less than about 0.06~m/s.
 \subsection{Second-Order Estimation and Tracking}
 \label{sec:ch9:second_order}
 
-% Ported from: Draft_15.tex
 Cluster space control is centralized and needs global state and reliable
 high-bandwidth communication \cite{47}. Unlike distributed or
 event-triggered consensus protocols \cite{73}, the estimator gathers all six
@@ -72,10 +68,8 @@ exact on the planned Decabot hardware, where the field is only encoded
 \subsection{Time-Varying Fields}
 \label{sec:ch9:time_varying}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The estimation framework uses only instantaneous measurements and carries no state between control cycles. This memoryless property means the estimator does not assume field stationarity, suggesting applicability to environments where the field itself varies with time, that is, where $\mathbf{v}(\mathbf{p}, t)$ changes shape or strength during operation. Validating the estimator on a genuinely time-varying field remains future work.
 
-% New text
 The Santa Barbara Channel trial of Section~\ref{sec:ch7:ocean} ran the
 second-order trackers on a field that changes in time, but on one record
 and with no analytic guarantee. On a time-periodic double gyre,
@@ -86,13 +80,11 @@ speed that either channel can deliver.
 \subsection{Advection-Aware Control}
 \label{sec:ch9:advection}
 
-% Ported from: cwaight_systems_paper.tex
 As noted in Section~\ref{sec:ch2:dynamics}, the robot dynamics (\ref{eq:ch2:continuous})--(\ref{eq:ch2:momentum}) respond only to commanded velocity. In a physical flow such as an ocean current, the field advects the platform, adding a disturbance term that the present controller does not compensate for. Extending the control architecture to account for this direct effect on robot motion is a priority for future work.
 
 \subsection{Higher-Order Fits and Formation Reshaping}
 \label{sec:ch9:higher_order}
 
-% Ported from: Draft_15.tex
 Future work targets three extensions. First, a fit from more than six
 robots becomes least squares, which averages the measurement noise and
 leaves a residual that, where the truncation error is small, estimates
@@ -109,8 +101,6 @@ of an $s_1$ trench depend.
 \subsection{Choosing the Fit Order}
 \label{sec:ch9:switching}
 
-% New text. Built from the indicators of Table~\ref{tab:ch8:indicators}; none of
-% this was built or tested.
 The indicators of Table~\ref{tab:ch8:indicators} give a cluster the inputs
 for choosing its own fit order. A cluster could hold a first-order fit while
 $\lvert\hat{\omega}\rvert/2\hat{r}$ stays small and its type labels sit away
@@ -122,7 +112,6 @@ of this was built or tested.
 \subsection{Three-Dimensional Fields}
 \label{sec:ch9:3d}
 
-% New text
 The estimator of Section~\ref{sec:ch4:estimation} extends to three
 dimensions by counting monomials in $x$, $y$, and $z$. A fit of order $k$
 then has $\tfrac{1}{6}(k+1)(k+2)(k+3)$ coefficients per component. A
@@ -134,10 +123,8 @@ three-dimensional cluster are outside this dissertation.
 \subsection{Additional Topological Features}
 \label{sec:ch9:features}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Beyond critical point detection and orbital control, vector fields contain other topological features of practical interest. Heteroclinic orbits connecting different critical points through their manifolds offer transit routes through complex fields. The three-robot fit returns a spatially constant Jacobian, so detecting these features calls for a second-order fit, which six robots that do not lie on a common conic can provide.
 
-% New text. Chapter 7 followed one heteroclinic connection on the steady flow.
 On the steady double gyre the separatrix between the two saddles is a
 heteroclinic connection, and the $D$ tracker travels it
 (Section~\ref{sec:ch8:nesting}). The bent gyre and the Bickley jet of
@@ -148,7 +135,6 @@ following heteroclinic connections in general fields remains future work.
 \subsection{Testbed Extensions}
 \label{sec:ch9:testbed}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 6, transcribed from the published PDF
 The supervised learning calibration technique can be extended to
 greyscale sensors for encoding and decoding scalar field monochrome color
 maps, creating a unified platform for testing both vector and scalar
@@ -162,7 +148,6 @@ Outdoor testing with autonomous surface vessels \cite{2} and UAVs for
 environmental monitoring \cite{74} would examine transferability to
 larger scales and real-world deployment challenges.
 
-% New text. The IDETC digital-twin and controller-substitution plans, now done in part.
 Part of this has been done. Section~\ref{sec:ch2:dynamics} fits the dynamics
 of the Decabots for simulation, and Section~\ref{sec:ch6:comparison}
 substituted the vector-to-scalar primitive for the Jacobian method with the

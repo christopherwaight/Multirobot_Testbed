@@ -4,7 +4,6 @@
 \chapter{Verification Tools}
 \label{ch:tools}
 
-% New text. First sentence added 2026-11-23 (Plan0.5) as the hand-off from Chapter 3.
 The framework of Chapter~\ref{ch:estimation} assumes that each robot reads
 the local velocity and knows its own position. Every hardware result of
 this dissertation gets both from the Decabot testbed of the Santa Clara
@@ -19,7 +18,6 @@ simulation environments built around them.
 \section{The Decabots}
 \label{sec:ch2:decabots}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 2.2, transcribed from the published PDF
 The robots used for this testbed are Decabots, a fleet of
 omnidirectional rovers developed at Santa Clara University
 \cite{50}. They are equipped with TCS34725 RGB sensors on their
@@ -64,7 +62,6 @@ readings from the test palette.
 \section{Testbed and Motion Capture}
 \label{sec:ch2:testbed}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 3.1, transcribed from the published PDF
 This research used an existing testbed as a starting point
 \cite{50}. Unlike general-purpose multi-agent platforms such as
 Robotic Park \cite{51} that emphasize heterogeneous robot
@@ -90,10 +87,8 @@ equipment.
     \label{fig:ch2:testbed_overview}
 \end{figure}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The testbed of Chapters~\ref{ch:zeroth} and~\ref{ch:first_order}, with three robots in the first and three or four in the second, is SCU's Robotic Systems Laboratory Decabot testbed \cite{50} (Fig.~\ref{fig:ch2:fullbed}), which has been used to validate multirobot adaptive navigation algorithms for cluster control and swarm particle optimization \cite{15,52}.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.5\textwidth]{ch2_testbed_with_four.png}
@@ -101,7 +96,6 @@ The testbed of Chapters~\ref{ch:zeroth} and~\ref{ch:first_order}, with three rob
     \label{fig:ch2:fullbed}
     \end{figure}
 
-% Ported from: cwaight_systems_paper.tex
 The multilayer control architecture of Chapter~\ref{ch:estimation} runs in MATLAB/Simulink on a central computer that communicates with the robots over Wi-Fi at 10~Hz: at each control cycle it receives OptiTrack positions and RGB sensor readings, computes the control laws, and returns velocity commands, which each robot's onboard computer (Intel Edison) converts into drive motor commands.
 
 \section{Vector Field Encoding in HSV Color Space}
@@ -109,7 +103,6 @@ The multilayer control architecture of Chapter~\ref{ch:estimation} runs in MATLA
 
 \subsection{Limitations of RGB Encoding}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 1, transcribed from the published PDF
 Previous attempts at creating vector field testbeds for multirobot
 adaptive navigation had limited success due to technical barriers
 \cite{53}. Approaches using red and green colors to represent
@@ -124,7 +117,6 @@ study of motion dynamics.
 
 \subsection{Hue as Direction, Saturation as Magnitude}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 3.2, transcribed from the published PDF
 Previous attempts to use RGB colors to represent orthogonal vector sets
 showed limited success, as only a small portion of the spectrum remained
 usable after eliminating high-interference regions. To allow for greater
@@ -144,18 +136,15 @@ representing all possible vector representations.
     \label{fig:ch2:hsv_space}
 \end{figure}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Vector fields are physically realized as printed floor maps using HSV color encoding, where hue (0--2$\pi$) represents flow direction and saturation (0--1) encodes magnitude. Printed magnitudes are scaled to the 0.3--1.0 saturation range to avoid undersaturated areas and ensure reliable sensor readings, then remapped to 0--1 in software, with saturation 1.0 equal to a field speed of 0.3~m/s.
 
 \subsection{Printed Field Construction}
 
-% New text
 Each printed map is generated from an analytical field. The fixed and
 sinking vortex maps of Chapter~\ref{ch:zeroth} and the vortex and saddle
 maps of Chapter~\ref{ch:first_order} were built this way, and their
 equations are given in Appendix~\ref{app:fields}.
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 3.2, transcribed from the published PDF
 Once vectors were created at all plot points, they were scaled to the
 range of 0.3 to 1. Values less than 0.2 were not used in training, and
 values less than 0.3 produced velocities insufficient to overcome static
@@ -164,7 +153,6 @@ friction.
 \section{Neural Network Sensor Calibration}
 \label{sec:ch2:calibration}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 3.3, transcribed from the published PDF
 The RGB sensor data suffered from channel interference as noted in
 previous studies \cite{53}. The TCS34725 RGB sensor specification
 sheet confirms that blue, green, and red channels cannot be fully
@@ -224,7 +212,6 @@ conditions.
 
 \subsection{Cross-Robot Generalization}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 4.1, transcribed from the published PDF
 The supervised learning approach for sensor calibration demonstrated
 excellent vector field interpretation capabilities across all validation
 datasets. Using a cross-robot training strategy, we achieved high
@@ -280,7 +267,6 @@ calibration procedures while maintaining high accuracy.
 
 \subsection{Recalibration After Maintenance}
 
-% New text
 The robots were recalibrated after preventive maintenance, before the
 critical point experiments of Chapter~\ref{ch:first_order}. The
 recalibrated models are the ones the later hardware results rely on.
@@ -290,10 +276,8 @@ and the RMSE of hue in turns and of saturation on a unit scale. An RMS error
 of 6.1$^\circ$ in hue is an RMSE of 0.017 on the scale of that table, and
 3.8\% in saturation is 0.038.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The recalibration repeats the palette and the two networks of the previous sections with two changes. The input is the four normalized raw channels $(R,G,B,K)$ in place of seven inputs, and training pools data across robots so that a single model can be applied to an uncalibrated unit without per-robot tuning. On the printed maps, this calibration gave the three trained robots RMS errors of 6.1$^\circ$ in hue and 3.8\% in saturation. The fourth robot, never used in training, read hue as accurately (6.3$^\circ$) but reported field magnitude 12 to 14\% low.
 
-% Ported from: cwaight_systems_paper.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.8\textwidth]{ch2_color_sensor_hsv_predictions.png}
@@ -304,7 +288,6 @@ The recalibration repeats the palette and the two networks of the previous secti
 \section{Saturation-to-Velocity Characterization}
 \label{sec:ch2:saturation}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 3.4, transcribed from the published PDF
 To validate the relationship between detected vector magnitude and robot
 velocity, lanes of a single hue at different saturation levels were
 printed (Fig.~\ref{fig:ch2:lanes}). Each robot was placed on each of the
@@ -335,7 +318,6 @@ interpreting vector primitive performance.
 \section{Robot Dynamics Identification}
 \label{sec:ch2:dynamics}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 In simulation, each robot is modeled as a single omnidirectional point mass that follows its command after a transport delay $L$, through a first order response with actuator time constant $\tau$, a dead zone $v_c$, and a speed limit $v_{\max}$. The robot attains a fraction $g$ of each command, so its velocity $\mathbf{v}_{r,i} = \dot{\mathbf{p}}_i$ follows
 \begin{equation}
     \tau\,\dot{\mathbf{v}}_{r,i}(t) = -\mathbf{v}_{r,i}(t) + g\,\mathbf{u}_i(t - L),
@@ -353,7 +335,6 @@ For digital implementation, each command is held over the control period $\Delta
 \end{equation}
 where $\alpha_{\text{mom}} = e^{-\Delta t/\tau}$, $\alpha_L = e^{-(\Delta t - L)/\tau}$, $b_1 = 1 - \alpha_L$, $b_0 = \alpha_L - \alpha_{\text{mom}}$, $c_v = \tau(1 - \alpha_{\text{mom}})$, $c_1 = \Delta t - L - \tau b_1$, and $c_0 = L - \tau b_0$. Each command passes the dead zone, and its speed $g\|\mathbf{u}_i\|$ is capped at $v_{\max}$, before the delay. At a 10~Hz control rate, $\alpha_{\text{mom}} \approx 0.007$ and $\alpha_L \approx 0.105$, and the robot follows a step command 0.075~s late.
 
-% New text. The fitted dead zone and the 0.05 m/s of the 2025 tests.
 The dead zone of 0.025~m/s is a fitted value. The 2025 tests place the
 floor near 0.05~m/s: lanes below a saturation of 0.3, a command of about
 0.09~m/s, did not overcome static friction (Section~\ref{sec:ch2:saturation}).
@@ -367,10 +348,8 @@ is a direct measurement of the threshold.
 \section{Field Reconstruction as a Noise Model}
 \label{sec:ch2:reconstruction}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 This method of representing vector fields in printed floor maps has imperfections in both printing and sensing. Fig.~\ref{fig:ch2:measurement_error} shows the analytical vortex and saddle fields, reconstructions of each field from sensed robot measurements, and the reconstruction error (right column). These reconstructed fields were used to fit multilayer perceptron (MLP) interpolation models, used in Chapter~\ref{ch:first_order} as the realistic noise model for simulation.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.75\textwidth]{ch2_measurement_error_comparison.png}
@@ -381,7 +360,6 @@ This method of representing vector fields in printed floor maps has imperfection
 \section{Simulation Environment}
 \label{sec:ch2:simulation}
 
-% New text
 Both simulation studies use a Python implementation of the three-layer
 architecture of Section~\ref{sec:ch4:architecture}, with the robot model
 of Section~\ref{sec:ch2:dynamics}. The three-robot simulator of
@@ -395,7 +373,6 @@ measurement time, leaving the true robot state untouched.
 \section{Testbed Limitations}
 \label{sec:ch2:limitations}
 
-% Ported from: IDETC 2025 (DETC2025-167604), Sec. 5, transcribed from the published PDF
 Despite significant improvements over previous testbeds, important
 limitations persist. Indoor small-scale testbeds often inadequately
 represent large-scale environments \cite{39}, and our system is

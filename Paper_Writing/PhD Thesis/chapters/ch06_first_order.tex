@@ -7,8 +7,6 @@
 \section{Introduction}
 \label{sec:ch6:intro}
 
-% New text. Revised 2026-11-23 (Plan0.5) to separate the zeroth order from
-% the reduction to the speed.
 Chapter~\ref{ch:zeroth} showed that steering on the measured flow reaches
 a feature only when the flow carries the cluster there. Orbiting a fixed
 vortex with the vector-sum primitive drifted steadily outward, because
@@ -19,19 +17,15 @@ reached. This chapter moves one rung up the ladder of
 Section~\ref{sec:ch4:ladder}, to the coordinate and type of the critical
 point.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Recovering those coordinates is harder than following a heading, for reasons of both information and implementation. The information problem is that the location and classification of a critical point are absent from any single velocity sample; they are carried by the spatial derivatives of the field \cite{55}. A single platform must move, sample again, and difference its readings, which conflates the spatial gradient with the field's change in time and can return features that are not physically present. A distributed team removes this temporal aliasing by sampling at one instant \cite{29,26,53}, but recovering the derivatives is still not recovering the feature. Magnitude-based methods \cite{25} reduce the flow to a scalar and yield a descent direction, but the magnitude vanishes at every critical point regardless of type, and treating the two velocity components as independent scalar fields still does not locate the point. Both the coordinate and the identity are properties of the assembled linear fit. Inverting its Jacobian recovers the location where the field vanishes, and its eigenvalues determine the type \cite{7}.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The implementation problem is that the local field must be reconstructed on physical hardware from noisy distributed measurements. The conditioning of this reconstruction degrades as the formation approaches collinearity, so the sampling shape must be held by a formation controller under real actuator dynamics and communication latency. Both the estimator and the mechatronics of the cluster limit the accuracy of the recovered features.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 This chapter develops a cooperative estimation strategy that recovers the local linear structure of the field. Using a minimum of three robots, the cluster estimates the local Jacobian in a single time step and treats critical point navigation as a local-to-global inference. Inverting the Jacobian predicts the location of the nearby critical point that organizes the surrounding flow, and its eigenvalues indicate the type, with no global map required. The same estimate supports two control laws, a proportional law that drives the cluster centroid onto the critical point, and an orbital law that holds the centroid at a commanded standoff radius. The sensing is spatially distributed across the robots, and in the present implementation a central computer gathers their readings, forms the estimate, and computes the commands.
 
 \section{Critical Point Estimation from Three Robots}
 \label{sec:ch6:estimation}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Given a cluster of three robots sampling a planar vector field with robot positions $\mathbf{p}_i = (x_i, y_i)$ and corresponding vector field measurements $(u_i, v_i)$ for $i \in \{1, 2, 3\}$, we can approximate the vector field components across the cluster's spatial extent using linear planar models:
 \begin{equation}\label{eq:ch6:2}
 \hat{U}(x,y) = ax + by + c = u(x,y) + \mathcal{O}(\ell^2)
@@ -61,10 +55,8 @@ Thus, provided $\det(\hat{\mathbf{J}}) \neq 0$:
 \hat{\mathbf{p}}^* = -\hat{\mathbf{J}}^{-1}\hat{\mathbf{h}}
 \end{equation}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The eigenvalues of the Jacobian estimate $\hat{\mathbf{J}}$ can be used to identify the type of nearby critical point (Table~\ref{tab:ch3:field_summary}).
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Equation (\ref{eq:ch6:9}) returns the zero of the fitted affine field $\hat{\mathbf{v}}(\mathbf{p}) = \hat{\mathbf{J}}\mathbf{p} + \hat{\mathbf{h}} = \hat{\mathbf{J}}(\mathbf{p} - \hat{\mathbf{p}}^*)$, which need not be a zero of the true field. Evaluating it at any true critical point $\mathbf{p}^*$ gives
 \begin{equation}\label{eq:ch6:scope}
 \hat{\mathbf{p}}^* - \mathbf{p}^* = -\hat{\mathbf{J}}^{-1}\hat{\mathbf{v}}(\mathbf{p}^*).
@@ -89,9 +81,7 @@ where $c_w = \sum_i w_i^2 = \frac{1}{3} + \frac{2}{3}\|\mathbf{e}\|^2/R^2$ for a
 \subsection{Minimum Robot Requirements}
 \label{sec:ch6:minimum}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Equations (\ref{eq:ch6:2})--(\ref{eq:ch6:3}) each contain three coefficients. From (\ref{eq:ch6:4}), each robot contributes one equation to each system: robot $i$ provides $u_i = ax_i + by_i + c$ for the U-component and $v_i = dx_i + ey_i + f$ for the V-component. To uniquely determine three unknowns requires at least three equations. Therefore: three robots are the minimum required to recover an unrestricted affine model, and with it the critical point, from one set of instantaneous measurements. A prior on the field, or measurements over time, could reduce the count.
-
 
 Three non-collinear robots are also sufficient: $\det(\mathbf{A})$ equals twice the signed area of the formation triangle, so $\mathbf{A}$ is invertible exactly when the robots are not collinear. With more than three robots ($n > 3$), the system becomes overdetermined and is solved via least-squares minimization.
 
@@ -106,13 +96,11 @@ Any $n \le 2$ robots, or any collinear robots, lie on a line $L = \{\mathbf{p}_0
 \section{Control Laws}
 \label{sec:ch6:control_laws}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 We develop two control primitives that drive the cluster centroid $\mathbf{p}_c$ toward or around the estimated critical point $\hat{\mathbf{p}}^*$.
 
 \subsection{Critical Point Attraction}
 \label{sec:ch6:attraction_def}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 To navigate the cluster center $\mathbf{p}_c$ to $\hat{\mathbf{p}}^*$, we apply a proportional control law:
 \begin{equation}\label{eq:ch6:10}
 \dot{\mathbf{p}}_c = k(\hat{\mathbf{p}}^* - \mathbf{p}_c)
@@ -122,7 +110,6 @@ where $k > 0$ is the proportional gain. With $\hat{\mathbf{e}} = \mathbf{p}_c - 
 \subsection{Orbital Navigation}
 \label{sec:ch6:orbital_def}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 To maintain a circular orbit of radius $r_d$ around $\hat{\mathbf{p}}^*$, we define the radial vector $\mathbf{r} = \hat{\mathbf{p}}^* - \mathbf{p}_c$ with magnitude $r = \|\mathbf{r}\|$. The unit radial vector is $\mathbf{n} = \mathbf{r}/r$, and the unit tangent vector $\mathbf{t}$ is obtained via a $-90^\circ$ rotation of $\mathbf{n}$. The orbital velocity command is:
 
 \begin{equation}\label{eq:ch6:11}
@@ -135,13 +122,11 @@ This control law decouples radial and angular dynamics. The radial error $e_r = 
 \section{Closed-Loop Stability and Tracking Bounds}
 \label{sec:ch6:stability}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Section~\ref{sec:ch6:control_laws} analyzed the control laws assuming a stationary estimate and ideal centroid kinematics. In practice, the estimate updates every cycle while the centroid responds through actuator delay, lag, and friction. Here we establish closed-loop stability and bound the resulting tracking errors.
 
 \subsection{Sampled Loop}
 \label{sec:ch6:sampled_loop}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Let $\hat{\mathbf{p}}^*[j] = \mathbf{p}^* + \boldsymbol{\delta}[j]$ be the estimate at cycle $j$ with error $\boldsymbol{\delta}[j]$, so the attraction law commands $-k(\mathbf{e} - \boldsymbol{\delta})$, where $\mathbf{e} = \mathbf{p}_c - \mathbf{p}^*$. If the formation is held, the speed limit (inactive within $v_{\max}/k$ of $\hat{\mathbf{p}}^*$) and the dead zone are neglected, and the lag is treated as added delay, the centroid follows its command $L + \tau$ late and its axes decouple. With $f = (L + \tau)/\Delta t$, for each axis $a \in \{x, y\}$, the state $\boldsymbol{\eta}_a[j] = (e_a[j], e_a[j-1])^\top$ evolves as
 \begin{equation}\label{eq:ch6:cl}
 \boldsymbol{\eta}_a[j{+}1] = \mathbf{M}\,\boldsymbol{\eta}_a[j] + \mathbf{b}\,\bar{\delta}_a[j],
@@ -159,19 +144,16 @@ For $g = 0.86$ and $L + \tau = 0.075$~s, the upper bound is 15.5~s$^{-1}$ (16.1~
 \subsection{Friction and Estimate Error}
 \label{sec:ch6:friction}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Because the attraction command $k\|\mathbf{p}_c - \hat{\mathbf{p}}^*\|$ falls below the static friction dead zone $v_c$ within $v_c/k$ of $\hat{\mathbf{p}}^*$, the cluster stops inside this friction ring (0.025~m at $k = 1$~s$^{-1}$). By (\ref{eq:ch6:bound}), the bound on $\|\boldsymbol{\delta}\|$ shrinks as $\mathbf{p}_c \to \mathbf{p}^*$. Under ideal kinematics, provided $\hat{\mathbf{p}}^*$ shifts slower than $\mathbf{p}_c$, the cluster settles without oscillating to a final error $\|\mathbf{e}_{\text{final}}\| \le v_c/k + \|\boldsymbol{\delta}_{\text{final}}\|$.
 
 \subsection{Near-Singular Estimates}
 \label{sec:ch6:near_singular}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Because the formation keeps the robots far from collinear, $\mathbf{A}$ stays well conditioned, and the estimate (\ref{eq:ch6:9}) is amplified most when $\det\hat{\mathbf{J}} \to 0$, as in near-uniform flow or along curves where $\det\mathbf{J} = 0$. These singular cases are detectable through the eigenvalues of the estimated Jacobian; a fallback could hold the last valid estimate or resize the cluster. The speed limit already bounds the cluster's response to a transient jump in the estimate. We evaluate (\ref{eq:ch6:9}) directly, without a conditioning threshold, to show the baseline estimator alone.
 
 \subsection{Orbits}
 \label{sec:ch6:orbits}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The orbital law (\ref{eq:ch6:11}) is undefined at $r = 0$; if noise places $r < 10^{-6}$~m, the controller steps in a random direction, so the next cycle starts away from $r = 0$. Furthermore, actuator delay and lag induce a steady-state radial offset even with no estimate error. With orbital speed $V = gk_t$ and radial gain $gk_r$, the cluster follows the turning command a time $T \approx L + \tau + \Delta t/2$ late (the delay, the lag, and half a period of command hold), so the velocity direction trails the tangent by the angle $VT/r^*$ and the cluster drifts outward at $V\sin(VT/r^*) \approx TV^2/r^*$. This is the outward drift that the vector-sum primitive showed in Chapter~\ref{ch:zeroth}, where nothing opposed it. Balancing this drift against the inward radial command $gk_r(r^* - r_d)$ gives
 \begin{equation}\label{eq:ch6:orbit_cf}
 r^* = \tfrac{1}{2}\bigl(r_d + \sqrt{r_d^2 + 4C}\bigr), \qquad C = TV^2/(gk_r).
@@ -183,7 +165,6 @@ r^* = \tfrac{1}{2}\bigl(r_d + \sqrt{r_d^2 + 4C}\bigr), \qquad C = TV^2/(gk_r).
 \subsection{Simulation Setup}
 \label{sec:ch6:sim_setup}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 A Python-based simulation implementing the three-layer control architecture described in Chapter~\ref{ch:estimation} was developed to verify the critical point estimation and control primitives of this chapter. Unless stated otherwise, all simulation trials used a cluster of three robots in an equilateral triangular formation with a 0.30~m side length, matching the hardware configuration (Section~\ref{sec:ch6:hw}), with control gains of $k = 1$~s$^{-1}$ in (\ref{eq:ch6:10}), and $k_t = 0.15$~m/s, $k_r = 1$~s$^{-1}$ in (\ref{eq:ch6:11}). The robots follow the model of Section~\ref{sec:ch2:dynamics}, and the commanded centroid velocity was limited to 0.3~m/s on each axis.
 
 Six noise-free analytical fields, one for each of the canonical critical point types listed in Table~\ref{tab:ch3:field_summary}, were used for trials, each with its critical point at the origin: sink $(-x,-y)$, source $(x,y)$, saddle $(-y,-x)$, vortex $(-y,x)$, sinking vortex $0.4(-y,x)-0.15(x,y)$, and spewing vortex $0.4(y,-x)+0.15(x,y)$. After performance in noise-free environments was verified, simulations were performed on two fields reconstructed from robot-sensed measurements collected on the hardware testbed (vortex and saddle). These reconstructed fields are a fixed spatial distortion of the analytical fields, fit to the robots' readings on the printed maps, and they add no time-varying noise.
@@ -193,7 +174,6 @@ Three nonlinear fields test how the estimate extrapolates. One cell of the doubl
 \subsection{Metrics}
 \label{sec:ch6:metrics}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \emph{Attraction.} A trial of duration $T$ succeeds if the centroid $\mathbf{p}_c$ stays on the map and $\mathbf{p}^*$ lies inside the formation at time $T$; the remaining metrics use only successful trials. Accuracy is measured by the final error $e_f = \|\mathbf{p}_c(T) - \mathbf{p}^*\|$, reported by its mean $\bar{e}_f$, its standard deviation $s_e$, and the share of trials ending within 0.03, 0.04, and 0.05~m. The bias is the distance from $\mathbf{p}^*$ to the mean final position $\bar{\mathbf{p}}_c(T)$, the precision $\sigma$ is the RMS distance of the final positions from $\bar{\mathbf{p}}_c(T)$, and together they recover the mean squared error, since bias$^2 + \sigma^2$ equals the mean of $e_f^2$.
 
 Three metrics describe the approach: the convergence time $T_{\mathrm{conv}}$ (the median time after which the centroid stays within 0.05~m of $\mathbf{p}^*$); the localization error (the mean of $\|\hat{\mathbf{p}}^* - \mathbf{p}^*\|$ over the last 20\% of a trial); and the control effort $E_u = \sum_j \|\mathbf{p}_c[j+1] - \mathbf{p}_c[j]\|^2/\Delta t$.
@@ -205,14 +185,12 @@ Three metrics describe the approach: the convergence time $T_{\mathrm{conv}}$ (t
 \subsection{Critical Point Attraction}
 \label{sec:ch6:sim_attraction}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 For each of the eleven fields, the cluster was initialized at a random position drawn uniformly from a 1~m $\times$ 1~m box centered on the target critical point and the simulation was run for 100 time steps at 10~Hz. This was performed 1000 times per field, from the same starting positions and headings in every field, and the final centroid position of the cluster in each trial was used to determine the metrics. In the gyre and the rotational saddle, trials started with all three robots inside the $\det\mathbf{J} = 0$ diamond around the target are scored separately.
 
  The cluster converged to the critical point in 100\% of 1000 trials for every analytical field at every threshold (Table~\ref{tab:ch6:simulation_results}). There the estimate is exact, and every trial settles on the friction ring of Section~\ref{sec:ch6:stability}. The reconstructed fields' fixed distortion moves the rest point off that ring and lowers success at 0.03~m, while every trial still ends within 0.05~m.
 
 With the delay, lag, and friction removed, the covariance (\ref{eq:ch6:cov}) propagated through the sampled loop predicts $\bar{e}_f$ on the analytical fields within 5\% for sides of 0.1, 0.3, and 1.0~m, provided $\sigma_{\min}(\mathbf{J})R \ge 3\sigma_v$, so slope noise stays below a third of $\sigma_{\min}(\mathbf{J})$. On the reconstructed fields, white noise up to 0.03~m/s changes the final error by at most 3.0~mm, so nearly all of their error comes from the fixed distortion: printing and sensing errors distort the field the robots read, identically on every pass.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{table}[htbp]
 \scriptsize
 \centering
@@ -252,10 +230,8 @@ Noise 0.02~m/s & 86--100 & 52 & 100 & 83 & 100 & 100 \\
 \end{tabular}
 \end{table}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 In the nonlinear fields, curvature affected both the localization error and which critical point the cluster reached. Trials that reached the target settled as tightly as in the analytical fields, despite the estimate staying 2.6 to 5.0~mm from the true critical point. Evaluating the fitted plane at the centroid, $\hat{\mathbf{v}}(\mathbf{p}_c) = \hat{\mathbf{J}}(\mathbf{p}_c - \hat{\mathbf{p}}^*)$, and substituting into (\ref{eq:ch6:10}) rewrites the attraction law as $\dot{\mathbf{p}}_c = -k\hat{\mathbf{J}}^{-1}\hat{\mathbf{v}}(\mathbf{p}_c)$. This is a continuous-time Newton step toward a zero of the local fit. Because $\hat{\mathbf{J}}^{-1}$ grows without bound as $\det\hat{\mathbf{J}} \to 0$, a continuous Newton flow cannot cross a $\det\hat{\mathbf{J}} = 0$ contour, and this curve acts as a basin boundary. The initial sign of $\det\hat{\mathbf{J}}$ determined the critical point type reached in 1998 of 2000 gyre and rotational-saddle trials (Fig.~\ref{fig:ch6:nonlinear}(a)); the other two straddled the diamond. Every trial initialized with all three robots inside the diamond converged to the target.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.8\textwidth]{ch6_fig_nonlinear_triangles_2026.pdf}
@@ -266,9 +242,7 @@ In the nonlinear fields, curvature affected both the localization error and whic
 \subsection{Orbital Navigation}
 \label{sec:ch6:sim_orbit}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Orbital control was evaluated on the same eleven fields at different commanded radii. For each radius, the cluster was positioned at the desired radius to initialize the run, then the orbital controller (\ref{eq:ch6:11}) was used for 300 time steps (600 on the nonlinear fields). The mean radial error and standard deviation were computed after discarding the first 30 time steps (3~s) as a settling transient. Each run was repeated 100 times.
-
 
     Table~\ref{tab:ch6:simulation_results}(b) presents the orbital tracking results. The six noise-free fields produced identical performance at each radius, with standard deviations below 0.001~m. This is expected: on a linear noise-free field the three-robot fit recovers the critical point exactly at every step, so the controller input, and hence the trajectory, is independent of the field type. Mean radial errors had a positive bias, and decreased with increasing radius. The reconstructed fields share the bias at $r_d = 0.01$~m and nearly cancel it at 0.10~m. From 0.20~m their bias lies between 0.019 and 0.051~m, with within-run standard deviations that increase with the commanded radius. By the $0.25\,r_d$ criterion the practical range is $r_d \ge 0.10$~m on the analytical and reconstructed fields.
 
@@ -277,7 +251,6 @@ In the nonlinear fields, curvature shifted the steady-state orbit radius, and or
 \subsection{Classification}
 \label{sec:ch6:sim_class}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Table~\ref{tab:ch6:simulation_results}(c) gives the classifier's accuracy over the last 2~s of each attraction trial. On the noise-free analytical and nonlinear fields, it labeled the reached critical point correctly on every cycle. With white measurement noise of 0.02~m/s on each reading, accuracy held at 94 to 95\% on the nodes and spirals and 100\% on the saddles. Accuracy on the centers fell furthest: to 86\% in the vortex and 83\% in the gyre. On the reconstructed vortex, where the fixed distortion biases $\hat{\mathbf{J}}$, it fell to 73\% without noise and 52\% with it. Because a center ($\operatorname{tr}\mathbf{J} = 0$) lies on the boundary between stable and unstable spirals, and the canonical sink and source ($\mathbf{J} = \mp\mathbf{I}$) lie on the boundary between nodes and spirals, small errors in $\hat{\mathbf{J}}$ can push their eigenvalues across those boundaries, whereas a saddle's eigenvalues of opposite sign lie far from every boundary. The classifier counts an eigenvalue pair within about $6^\circ$ of the imaginary or real axis as a center or a node, but noise still moves some estimates across the edge of that band. Every mislabel was a swap with a neighboring type in Table~\ref{tab:ch3:field_summary}.
 
 \section{Hardware Validation}
@@ -286,19 +259,16 @@ Table~\ref{tab:ch6:simulation_results}(c) gives the classifier's accuracy over t
 \subsection{Hardware Testbed and Field Representation}
 \label{sec:ch6:hw_testbed}
 
-% New text
 The testbed, the printed color maps and their sensor calibration, and the
 field reconstructions behind the reconstructed simulation fields are
 described in Sections~\ref{sec:ch2:testbed}, \ref{sec:ch2:hsv},
 \ref{sec:ch2:calibration}, and~\ref{sec:ch2:reconstruction}.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The hardware controller also limited the commanded centroid velocity to 0.3~m/s per axis. In the orbit runs, the robot model of Section~\ref{sec:ch2:dynamics} reproduced the measured velocities with an RMS error of 0.029~m/s.
 
 \subsection{Validation Test Plan}
 \label{sec:ch6:hw_plan}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Hardware validation focused on two representative field types that encompass the key challenges of vector field navigation: rotational dynamics (vortex) and hyperbolic instability (saddle). The vortex field tests pure rotational dynamics and provides continuity with previous studies in our group~\cite{29,25}. The saddle is the only canonical field type that contains separatrices, which act as Lagrangian coherent structures in steady flows. Testing on the saddle field validates that the framework operates reliably in the presence of these structures.
 
 Two formations were used. The three-robot equilateral triangle held a mean side of about 0.3~m. The four-robot square estimates $\hat{\mathbf{J}}$ by an overdetermined least squares fit to its four readings. Its diagonals were commanded to 0.30~m and measured 0.33~m in attraction and 0.31~m in orbit.
@@ -310,14 +280,12 @@ Each hardware run was also simulated from its own starting position, with the fo
 \subsection{Critical Point Attraction}
 \label{sec:ch6:hw_attraction}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Following the test plan, 80 vortex and 80 saddle trials with three robots and 79 vortex trials with four were analyzed. Due to file management errors, one four-robot vortex trial was lost.
 
 The three-robot cluster converged to the critical point (Fig.~\ref{fig:ch6:vortextomiddle}) in 99\% of the saddle trials and 91\% of the vortex trials at the 0.05~m threshold, and in 80\% and 39\% at 0.03~m. At the 0.05~m threshold the 95\% Wilson intervals are 93 to 100\% for the saddle and 83 to 96\% for the vortex. No trial left the map, and the critical point ended inside the robots' triangle in 100\% of trials. Table~\ref{tab:ch6:estimation_results} summarizes the results. In the vortex field, systematic bias was 0.007~m with precision of 0.036~m. In the saddle field, systematic bias was 0.002~m with precision of 0.025~m. The bias is smaller than the mean final error because final positions on opposite sides of $\mathbf{p}^*$ cancel in the mean, and the estimate ended closer to $\mathbf{p}^*$ than the cluster.
 
 With four robots in the vortex, 100\% of trials ended within 0.05~m (95 to 100\%, 95\% Wilson interval) and 65\% within 0.03~m. Precision improved to 0.014~m from 0.036~m with three, but the bias of 0.024~m matched the localization error of 0.025~m.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.9\textwidth]{ch6_fig_hw_attraction_2026.pdf}
@@ -325,7 +293,6 @@ With four robots in the vortex, 100\% of trials ended within 0.05~m (95 to 100\%
     \label{fig:ch6:vortextomiddle}\label{fig:ch6:Tomiddlewithtime}
 \end{figure}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{table}[htbp]
     \scriptsize
     \centering
@@ -373,7 +340,6 @@ Sim.\ $\bar{e}_f$ anal./rec.\ (mm) & 23/19 & 22/19 & 23/26 & -- \\
 \subsection{Orbital Navigation}
 \label{sec:ch6:hw_orbit}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Orbital control was evaluated on both fields at commanded radii from 0.01~m to 0.50~m with three robots and to 0.40~m with four. For each radius, the orbital controller (\ref{eq:ch6:11}) was run for 200 to 300 cycles at 10~Hz, and the mean radial error and its standard deviation were recorded after the first 3~s, as in simulation (Table~\ref{tab:ch6:orbital_radius_comparison}).
 
  With three robots in the vortex field, mean radial errors ranged from 0.007~m at a commanded radius of 0.20~m to 0.073~m at 0.40~m, with within-run standard deviations ranging from 0.014 to 0.076~m. In the saddle field, mean radial errors ranged from $-0.001$~m at 0.20~m to 0.066~m at 0.01~m, with within-run standard deviations increasing from 0.012 to 0.083~m. From $r_d = 0.10$~m upward the fluctuation within one orbit exceeds the variation between repeats. By the $0.25\,r_d$ criterion the practical range is $r_d \ge 0.20$~m in both fields. Below these radii the controller holds a bounded orbit but does not track the commanded radius.
@@ -383,17 +349,11 @@ The four-robot square behaved like the triangle at small radii, with a bias of +
 \subsection{Classification}
 \label{sec:ch6:hw_class}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Across the orbit runs, the classifier matched the printed saddle on 100\% (three robots) and 99.6\% (four robots) of cycles. In the vortex, it identified rotational flow on 99.9\% and 99.6\% of cycles, respectively, but labeled only 45\% and 47\% strictly as a center; as in Section~\ref{sec:ch6:sim_class}, field distortion and measurement noise introduce small real parts in the eigenvalues that push the center into a spiral.
 
 \subsection{Offline Classification of the Attraction Trials}
 \label{sec:ch6:classification_offline}
 
-% New text. Analysis: experiments/classify_from_hardware_logs.py, results
-% in experiments/outputs/classify_hw/summary.json (VF_Robot), run
-% 2026-09-29. Those logs are the three-robot attraction trials of the
-% revision (2025 campaign) less saddle runs 43 and 64, which the extras
-% later filled. It has not been re-run with the extras.
 The same fit that locates the critical point also names its type. The
 eigenvalues of $\hat{\mathbf{J}}$ place it in one of the classes of
 Table~\ref{tab:ch3:field_summary}, at no extra sampling cost. The
@@ -462,7 +422,6 @@ therefore needs its sensor frame registered to its navigation frame.
 \subsection{Error Analysis}
 \label{sec:ch6:error}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 Estimation and control errors arise from four sources: robot dynamics, field distortion and measurement noise, cluster geometry, and field conditioning. Sections~\ref{sec:ch6:estimation} and~\ref{sec:ch6:stability} bound the effect of each, and this section relates the errors of Sections~\ref{sec:ch6:sim} and~\ref{sec:ch6:hw} to them.
 
 Positive radial bias at small orbital radii is a result of robot dynamics. At small radii, the commanded angular rate $k_t / r_d$ is high relative to the radial correction bandwidth $gk_r$, and the outward drift from the delay and lag sets the bias (\ref{eq:ch6:orbit_cf}). The closed form matches simulation within 2~mm at every commanded radius at the settings of Section~\ref{sec:ch6:sim_setup}. Across sweeps of the gains, delay, lag, sample period, and dead zone, it matches to a median of 0.2~mm. On hardware at $r_d = 0.01$~m the vortex orbit's radial bias was 0.071~m about $\hat{\mathbf{p}}^*$, which the orbital law regulates, and 0.060~m about $\mathbf{p}^*$, so the small-radius offset arises in the closed loop. A model-based cluster space controller, which cancels the modeled robot dynamics \cite{49}, could remove it.
@@ -473,8 +432,6 @@ The simulations matched to each hardware run show how much of the hardware error
 
 Near degenerate formation shapes, the cluster space Jacobian amplifies robot position error, and its condition number measures the amplification \cite{56}. Likewise, $\mathbf{A}$ in (\ref{eq:ch6:4}) becomes singular when the robots are collinear, and the equilateral triangle minimizes its condition number among formations of the same size when the origin is at the centroid. The remaining factor, $1/\sigma_{\min}(\hat{\mathbf{J}})$ in (\ref{eq:ch6:bound}), is an intrinsic property of the field and is not under the designer's control. A center is non-hyperbolic yet has $\det\mathbf{J} > 0$, so (\ref{eq:ch6:9}) locates it as well as any other critical point.
 
-% New text. Check: analysis/simulation/thesis_conditioning.py, output
-% thesis_conditioning_out.txt (2026-11-24).
 A sweep of the triangle's shape separates the two matrices. Holding the
 formation radius at 0.17~m and opening the angle $\beta$ between two equal
 sides from $60^\circ$ to $175^\circ$ raises $\kappa(\mathbf{A})$ from 1.41
@@ -504,10 +461,8 @@ gives the minimum $\sqrt{2}$.
 \subsection{The Orbit as a Limit Cycle}
 \label{sec:ch6:limit_cycle}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 At every commanded radius in simulation, the orbit converges to a closed-loop limit cycle rather than the desired circle. On noise-free analytical fields this cycle is circular, whereas on reconstructed fields it is a near-circular closed curve. Fig.~\ref{fig:ch6:limit_cycle} shows an example at $r_d = 0.10$~m in the vortex. The simulated cycle (Fig.~\ref{fig:ch6:limit_cycle}(a)) has a mean radius of 0.114~m and a radial variation of 0.031~m around the loop. On hardware (Fig.~\ref{fig:ch6:limit_cycle}(b)), ten three-robot runs (four started inside the cycle and six outside) converged onto a single curve with a mean radius of 0.127~m, a radial variation of 0.043~m around the loop, and 2.9~mm separation between runs.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.9\textwidth]{ch6_fig_limit_cycle_2026.pdf}
@@ -515,8 +470,6 @@ At every commanded radius in simulation, the orbit converges to a closed-loop li
     \label{fig:ch6:limit_cycle}
 \end{figure}
 
-% New text. Analysis: VF_Robot experiments/thesis_ch5_orbit_drift_check.py,
-% output experiments/outputs/thesis_ch5/orbit_drift_check.txt (2026-11-19).
 The same delay and lag account for the outward drift of the vector-sum
 primitive in Chapter~\ref{ch:zeroth}, which has no radial term to oppose
 it. For a cluster of speed $V$ and no radial correction, $r^2$ grows at
@@ -528,8 +481,6 @@ map center is taken as the origin of the motion capture frame, and 0.14~s
 when a common center is fitted to the ten runs. The delay and lag of
 Section~\ref{sec:ch2:dynamics} give 0.125~s.
 
-% New text. Check: analysis/simulation/thesis_model_based_orbit.py, output
-% thesis_model_based_orbit_out.txt (2026-11-24).
 Section~\ref{sec:ch6:error} notes that a model-based cluster space
 controller, which cancels the modeled robot dynamics \cite{49}, could
 remove the small-radius offset. A simulation supports this. The
@@ -551,7 +502,6 @@ attraction law still ended 22~mm from the critical point.
 \subsection{Comparison with the Vector-to-Scalar Primitive}
 \label{sec:ch6:comparison}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 The modular architecture allows navigation controllers to be interchanged while cluster and robot controller layers remain fixed. As a result, performance differences between controllers reflect algorithmic rather than implementation variations.
 The vector-to-scalar primitive of Section~\ref{sec:ch5:vector_to_scalar} \cite{25} reduces the flow to its magnitude, and a plane fit to the speeds $z_i = \|\mathbf{v}(\mathbf{p}_i)\|$ at the three robots gives their gradient $\nabla S$. For attraction the cluster descends $\nabla S$, and for orbits the primitive was modified to move tangentially to the direction of steepest descent. To isolate the missing critical point coordinate from the steering direction, we simulated it with the robot model, gains, and formation of Section~\ref{sec:ch6:sim_setup} in three forms (Table~\ref{tab:ch6:baselines}): the primitive alone; its tangential steering paired with the laws (\ref{eq:ch6:10})--(\ref{eq:ch6:11}) given an oracle (the true critical point) as target and center; and the same laws fed a coordinate recovered from magnitudes alone, $\hat{\mathbf{p}}_m = \mathbf{p}_c - z_c\nabla S/\|\nabla S\|^2$, where $z_c$ is the fitted centroid speed.
 
@@ -559,7 +509,6 @@ On the six analytical fields the speed grows equally in every direction, so $\na
 
 The gradient $\nabla S$ points away from $\mathbf{p}^*$ only where the speed grows equally in every direction. The anisotropic node $\mathbf{J} = \operatorname{diag}(-1, -0.2)$ is affine, but its speed grows five times more slowly along one axis. There the primitive reached $\mathbf{p}^*$ in 6\% of trials, and most of the rest ended on the slow axis. Even with the oracle 88\% of orbits at $r_d = 0.1$~m were lost, because the speed contours are ellipses; the Jacobian estimate is exact there, as on any affine field. In the gyre the speed vanishes at the center and the saddles alike, so the primitive cannot tell them apart, while the Jacobian method labeled the type on every cycle (Section~\ref{sec:ch6:sim_class}). The primitive lost every gyre orbit, and with the oracle 92\% at $r_d = 0.3$~m and all at 0.5~m.
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 \begin{table}[htbp]
 \centering
 \scriptsize
@@ -593,11 +542,8 @@ Gyre & Jacobian & 50 & 0.024 & 1.8 & 0.041 & 0.021 & 0.066 & -- \\
 \section{Summary}
 \label{sec:ch6:summary}
 
-% Ported from: cwaight_systems_paper_with_revisions.tex
 This chapter presented a framework for multirobot navigation in vector fields containing critical points. A Jacobian-based approach used instantaneous measurements from three or more robots to identify critical point locations without prior field knowledge, supporting attraction and orbital control laws. Simulation across six canonical field types confirmed convergence of these primitives. On curved fields the sign of $\det\hat{\mathbf{J}}$ on the first cycle decided the type of critical point reached in 1998 of 2000 trials. In 459 hardware runs, the cluster converged within 0.05~m in 99\% of saddle and 91\% of vortex trials with three robots and in every vortex trial with four, with mean errors of 0.034~m or less. Three-robot orbit experiments held radial bias below a quarter of the commanded radius from 0.20~m upward in both fields, and below that held bounded orbits that did not track the commanded radius; at 0.10~m the vortex orbit settled onto a limit cycle sized by the robots' delay and lag. Simulations matched to each run reproduced the saddle's attraction error and about half of the orbit fluctuation. Offline, the hardware attraction estimates also named the type of both printed fields in every trial by majority vote, once each map's sensor frame was registered to the motion-capture frame.
 
-% New text, 2026-11-23 (Plan0.5): hand-off to Chapter 7. The trench
-% statement is Section 2.5's; the derivative count is Table 8.2's.
 The first-order fit gives a single velocity gradient for the whole
 formation. That is enough to locate and name a critical point, but not to
 show which way a curve through the formation runs. Where strain outweighs
