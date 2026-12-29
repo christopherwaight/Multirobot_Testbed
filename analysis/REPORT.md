@@ -13,6 +13,11 @@ done, and their numbers are in the tex. The v4 hyperparameter sweep finished at 
 
 ## 1. Hardware attraction (2025 runs, re-scored)
 
+**Corrected 2026-12-28: the Vortex 4R column below is wrong.** Its p* was fitted from robots 1 to 3 only and was 24 mm off.
+With all four robots: bias 0.004, final error 0.013 ± 0.007, localization error 0.011, success 99/100/100%, matched
+simulations 0.022 (analytical) and 0.018 (reconstructed). sigma, T_conv and E_u do not change, and neither do the 3R sets or
+the orbits. The R1 outputs are in `_archive_R1_submitted_2026-12-28/`.
+
 Truth p* for each session is the zero of the field fitted to that session's own readings. Vortex 4R uses only the
 Oct 2025 least-squares runs. No four-robot saddle attraction was run. The saddle 3R set fills the missing runs 43
 and 64 with extra1 and extra2 (Extras/HANDLING_NOTES.txt). The model refit (D7) does not use the extras.

@@ -84,7 +84,7 @@ def attraction():
     rows = []
     for field, nr in (("vortex", 3), ("saddle", 3), ("vortex", 4)):
         runs, ps, _ = hw2025.load(field, nr)
-        Pr, H, _, _ = hw2025.session_readings((field, nr), runs)
+        Pr, H, _ = hw2025.session_readings(runs)
         fr, reg = frames.register(field, Pr - ps, H)
         keys = sorted(runs)
         start = np.array([runs[n]["pos"][0].mean(0) - ps for n in keys])

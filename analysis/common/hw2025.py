@@ -6,16 +6,17 @@ Sets (decision 2026-11-16: no subgroup averages, no crossed-mux runs, no 2025 or
              extra1 -> run 43 and extra2 -> run 64 (2026 runs, Extras/HANDLING_NOTES.txt), flagged
   vortex 4R  2025-10-09  data_hardware_campaign_10_09_2025/Vortex/four_robot/convergence/
              least_squares_run1-80 (run35 is not a run log; 79 runs)
-p* per session is the zero of the field fitted to that session's own readings (centres.field_zero).
-The readings live in the CSVs the reconstruction nets were trained from; each matches its session's
-poses exactly (checked 2026-11-16).
+p* per session is the zero of the field fitted to that session's own readings, every robot included
+(centres.field_zero). The readings come from the run files. Until 2026-12-28 they came from the CSVs the
+reconstruction nets were trained from, which hold robots 1 to 3 only, so the four-robot p* left out robot 4
+and was 24 mm off.
 """
 import glob
 import os
 import re
+import struct
 
 import numpy as np
-import pandas as pd
 import scipy.io as sio
 
 import paths
@@ -26,45 +27,48 @@ SETS = {
     ("saddle", 3): os.path.join(paths.HW2025, "Saddle", "three_robot", "convergence"),
     ("vortex", 4): os.path.join(paths.HW2025OCT, "Vortex", "four_robot", "convergence", "least_squares_run1-80"),
 }
-READINGS = {   # (csv, keep rows matching this session's poses)
-    ("vortex", 3): os.path.join(paths.ROOT, "trunk", "robots_3", "vortex_tests", "3-robot-tests", "all_vortex_data_possible.csv"),
-    ("saddle", 3): os.path.join(paths.VF, "saddle_predictors", "saddle_data.csv"),
-    ("vortex", 4): os.path.join(paths.VF, "vortex_predictors", "all_vortex_data_possible.csv"),
-}
+
+
+def _hue_sat(S, samples, nr):
+    """Hue and saturation (samples, robots) of a run. MATLAB saved them as timeseries objects, which scipy
+    leaves as raw bytes; they are the file's only two double arrays of this size, hue first."""
+    raw, size = S["__function_workspace__"].tobytes(), 8 * samples * nr
+    tag = struct.pack("<II", 9, size)                     # MAT-file tag: type 9 (double), size in bytes
+    found = [np.frombuffer(raw[k + 8:k + 8 + size], "<f8").reshape(nr, samples).T
+             for k in range(0, len(raw) - size - 7, 8) if raw[k:k + 8] == tag]
+    assert len(found) == 2, f"expected hue and saturation, found {len(found)} arrays"
+    return found
 
 
 def _runs(key):
     out = {}
     for f in glob.glob(os.path.join(SETS[key], "run*.mat")):
         n = int(re.search(r"run(\d+)\.mat$", f).group(1))
-        S = sio.loadmat(f, squeeze_me=True, variable_names=["tout", "detected_critical_point"] +
-                        [f"robot{k}_pose" for k in range(1, 5)])
+        S = sio.loadmat(f, squeeze_me=True)
         if "robot1_pose" not in S or "detected_critical_point" not in S:
             continue                                      # run35 (pacer state) and the like
         P = np.stack([S[f"robot{k}_pose"][:, :2] for k in range(1, key[1] + 1)], 1).astype(float)
+        hue, sat = _hue_sat(S, len(P), key[1])
         out[n] = dict(run=n, t=np.asarray(S["tout"], float), pos=P, phat=np.asarray(S["detected_critical_point"], float),
-                      source="2025", file=os.path.relpath(f, paths.ROOT))
+                      hue=hue, sat=sat, source="2025", file=os.path.relpath(f, paths.ROOT))
     return out
 
 
-def session_readings(key, runs):
-    """(P, hue, sat) of the readings CSV rows that belong to this session (matched to its poses)."""
-    from scipy.spatial import cKDTree
-    d = pd.read_csv(READINGS[key])
-    tree = cKDTree(np.vstack([r["pos"][:, 0] for r in runs.values() if r["source"] == "2025"]))
-    keep = tree.query(d.iloc[:, :2].values)[0] < 1e-6
-    P = np.vstack([d.iloc[:, [5 * i, 5 * i + 1]].values[keep] for i in range(3)])
-    H = np.concatenate([d.iloc[:, 5 * i + 3].values[keep] for i in range(3)])
-    S = np.concatenate([d.iloc[:, 5 * i + 4].values[keep] for i in range(3)])
+def session_readings(runs):
+    """(P, hue, sat) of every robot's readings in this session's runs (the 2026 extras left out)."""
+    own = [r for r in runs.values() if r["source"] == "2025"]
+    P = np.concatenate([r["pos"].reshape(-1, 2) for r in own])
+    H = np.concatenate([r["hue"].ravel() for r in own])
+    S = np.concatenate([r["sat"].ravel() for r in own])
     ok = np.isfinite(P).all(1) & np.isfinite(H) & np.isfinite(S)
-    return P[ok], H[ok], S[ok], int(keep.sum())
+    return P[ok], H[ok], S[ok]
 
 
-def session_centre(key, runs):
+def session_centre(runs):
     """Fit p* from the readings of this session."""
-    P, H, S, rows = session_readings(key, runs)
+    P, H, S = session_readings(runs)
     c, J, n = field_zero(P, decode(H, S), (0.0, 0.0))
-    return c, dict(rows_matched=rows, readings=n, det=float(np.linalg.det(J)))
+    return c, dict(readings=n, det=float(np.linalg.det(J)))
 
 
 def extras_adapted(c25, c26=(0.8123, 0.7973), theta_deg=90.0):
@@ -88,7 +92,7 @@ def load(field, nr, with_extras=True):
     """Runs dict {run number: run}, p*, and fit info."""
     key = (field, nr)
     runs = _runs(key)
-    c, info = session_centre(key, runs)
+    c, info = session_centre(runs)
     if with_extras and key == ("saddle", 3):
         runs.update(extras_adapted(c))
     return runs, c, info
