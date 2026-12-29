@@ -1,11 +1,12 @@
 % DRAFT response, round 2, IEEE Systems Journal ISJ-RE-26-22639.R1. Written 2026-12-28 for Chris to edit.
-% It describes the edits queued in apply_R2_edits.py, which are not applied yet. Reviewer comments are verbatim.
-% \rev marks numbers to check. Quoted passages (newtext) must match the paper.
+% It describes the edits in apply_R2_edits.py, applied to the R2 copy 2026-12-28. Reviewer comments are verbatim.
+% Numbers not in the paper come from analysis/reviewer1_round2_checks.py.
+% \rev marks numbers to check. The longer version is Response_to_Reviewers_R2_long.tex.
 \documentclass[10pt]{article}
-\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[letterpaper,margin=0.9in]{geometry}
 \usepackage{amsmath,amsfonts}
 \usepackage{xcolor}
-\setlength{\parskip}{5pt}
+\setlength{\parskip}{4pt}
 \setlength{\parindent}{0pt}
 \newcommand{\rev}[1]{#1}
 \newcommand{\open}[1]{\textcolor{magenta}{[#1]}}
@@ -23,69 +24,57 @@ C. Waight and C. A. Kitts\\[2pt]
 
 Dear Associate Editor and Reviewers,
 
-Thank you for reading the revision closely. We are grateful to Reviewers~2 and~3 for recommending acceptance, and to Reviewer~1 for four comments that made the paper clearer. Each is answered below. Comment~4 also led us to an error in how one set of hardware runs was scored, so we describe that correction first. Every change is marked in the accompanying PDF, relative to the previous revision.
+Thank you for reading the revision closely. We thank Reviewers~2 and~3 for recommending acceptance, and Reviewer~1 for four comments that made the paper clearer. Comment~4 also led us to correct an error in one set of hardware results. The accompanying PDF marks the changes since the previous revision.
 
-\section*{A correction to the four-robot vortex results}
-
-On hardware, attraction errors are measured from the critical point $\mathbf{p}^*$ of the printed field, found as the zero of an affine field fitted to the robots' own readings. For the four-robot vortex runs, that fit had used the readings of only three of the four robots. Almost no readings were left on the fourth robot's side of the point, and $\mathbf{p}^*$ was displaced by \rev{24}~mm. We refitted it with all four robots, as was already done with all three robots in the three-robot sets, then rescored the \rev{79} runs and reran the simulations matched to them.
-
-\begin{center}
-\small
-\begin{tabular}{lccc}
-\hline
-Vortex attraction, Table~III(a) & Three robots & Four robots, previous & Four robots, corrected \\
-\hline
-Bias (mm) & 7 & 24 & \rev{4} \\
-Precision $\sigma$ (mm) & 36 & 14 & 14 \\
-Final error $\bar{e}_f \pm s_e$ (mm) & 34$\pm$14 & 26$\pm$9 & \rev{13$\pm$7} \\
-Localization error (mm) & 15 & 25 & \rev{11} \\
-Trials within 3/4/5~cm (\%) & 39/69/91 & 65/86/100 & \rev{99/100/100} \\
-\hline
-\end{tabular}
-\end{center}
-
-Table~III(a), Fig.~6(c), and Sections~V-C and~VI-A now carry the corrected values, and Section~V-B states how $\mathbf{p}^*$ is found. The three-robot hardware results do not change. The orbit results do not change either: the readings in those runs surround the critical point evenly, and refitting its position moves the radial biases by at most \rev{1.3}~mm. We also corrected two entries in the simulation row of Table~III(a), from 23 to \rev{22}~mm, that predated our final robot model.
-
-\section*{Reviewer 1}
+\textbf{\large Reviewer 1}
 
 \cmt{1}{In Section II-B, the measurement noise is assumed to be independent across robots when deriving (9). The authors are encouraged to briefly justify this assumption in practical applications.}
+\resp In practice, each robot carries and reads its own sensor, as separate vehicles with their own flow sensors would in the field. The random error in one reading therefore does not depend on the error in another. Equation (9) uses this when it adds the variances of the robots' readings with no cross terms.
 
-\resp Each robot carries and reads its own sensor, as separate vehicles with their own flow sensors would in the field, so the random error in one reading does not depend on the others. An error that the robots share, such as a common calibration bias, is not independent. Adding robots does not average it out, and it acts on the estimate as a fixed distortion, which Section~VI-A discusses. Section~II-B now reads:
+Our hardware supports the assumption. With the robots at rest at the end of the attraction runs, we compared the cycle-to-cycle changes in the readings of every pair of robots. In all three sets of runs, the correlation was at most \rev{0.05} in magnitude.
+
+An error that the robots share, such as a common calibration bias, is not independent, and adding robots does not average it out. It stays fixed at each location, so we treat it as a fixed distortion of the field rather than as noise. Section~VI-A discusses its effect, and on our testbed it is much larger than the noise. Section~II-B now includes this justification; the measured correlation is reported here only:
 \begin{newtext}
 Each robot carries its own sensor, as separate vehicles in the field would, so measurement noise is independent across robots; a shared calibration error is instead a fixed distortion (Section~VI-A).
 \end{newtext}
 
 \cmt{2}{The stability condition in (15) is derived from a simplified sampled-data model in which the actuator lag is treated as an additional delay. Please explicitly state the applicable range of the delay relative to the sampling period.}
+\resp Condition (15) applies when the total delay is between a quarter and all of one sampling period, $\Delta t/4 \le L + \tau \le \Delta t$. Our testbed lies inside this range, at $0.75\,\Delta t$.
 
-\resp Condition (15) applies when the total delay $L + \tau$ is between $\Delta t/4$ and $\Delta t$. The upper end comes from the model, which uses only the current and previous commands, so the delay must fit within one sampling period. Below the lower end, the second Jury condition binds instead, and the limit becomes $k < 2/\bigl(g(\Delta t - 2(L + \tau))\bigr)$. The testbed lies inside this range, with $L + \tau = 0.75\,\Delta t$. We also checked the simplification itself. Over the whole range, and for every split between delay and lag that we tried, the gain limit from the eigenvalues of the exact loop (13) is at most \rev{3}\% below (15); at our values it is \rev{4}\% above. Section~III-D now states the range:
+The upper end comes from the reduced model (14), which uses only the current and previous commands. The total delay must therefore fit within one sampling period, since a longer delay would need older commands in the state. The lower end comes from the Jury test, which gives two upper limits on the gain, $k < 1/\bigl(g(L + \tau)\bigr)$ and $k < 2/\bigl(g(\Delta t - 2(L + \tau))\bigr)$. The two are equal at $L + \tau = \Delta t/4$. Above that point the first is the tighter limit, and it is condition (15). Below it the second is tighter, and (15) no longer guarantees stability.
+
+We also checked the simplification itself, that the lag can be treated as added delay. The exact loop (13) keeps the delay and the lag separate, and its eigenvalues give a gain limit to compare with (15). Over the whole range, for splits from almost all delay to all lag, the exact limit is at most \rev{4}\% below (15). At our values it is \rev{4}\% above, \rev{16.1}~s$^{-1}$ against \rev{15.5}~s$^{-1}$, and we operate at $k = 1$~s$^{-1}$, well below both. Section~III-D now limits $f = (L + \tau)/\Delta t$ to at most 1 where it is defined, and states the range directly after (15):
 \begin{newtext}
-For $1/4 \le f \le 1$, a total delay between a quarter and all of one sampling period (here $f = 0.75$), the first condition binds
+This limit applies for $\Delta t/4 \le L + \tau \le \Delta t$, a total delay between a quarter and all of one sampling period; here it is $0.75\,\Delta t$.
 \end{newtext}
 
 \cmt{3}{In Section IV-E, an angular threshold of approximately 6$^\circ$ is adopted for critical point classification. How is this threshold determined? A brief explanation of its selection would be helpful.}
+\resp The threshold is a design tolerance of 10\%. A center has eigenvalues with exactly zero real part, which a noisy estimate almost never satisfies, so the classifier needs some tolerance to name a center at all. We label a pair a center when its real part is at most 10\% of its magnitude, and a node when its imaginary part is. As an angle from the axis, this is $\arcsin(0.1) \approx 6^\circ$.
 
-\resp The threshold is a design tolerance of 10\%. A center has eigenvalues with exactly zero real part, which no noisy estimate satisfies, so the classifier needs some tolerance to name a center at all. We label a pair a center when its real part is at most 10\% of its magnitude, and a node when its imaginary part is. As an angle this is $\arcsin(0.1)$, about $6^\circ$. The value was chosen as a small tolerance and was not optimized. It sets a trade-off: at 0.02~m/s noise, we estimate that widening the band to about $9^\circ$ would raise the accuracy on the vortex from \rev{86}\% to about \rev{97}\% but lower it on the spirals from \rev{95}\% to about \rev{91}\%. The label does not feed the controller, so no navigation result depends on it. Section~IV-E now reads:
+We chose this value as a small tolerance and did not optimize it. To show what it trades, we estimated the accuracy for three widths of the band, with 0.02~m/s of noise on each reading of the 0.30~m triangle:
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\hline
+Correct labels (\%) & $3^\circ$ (5\%) & $6^\circ$ (10\%), used & $9^\circ$ (15\%) \\
+\hline
+Vortex (center) & \rev{54} & \rev{86} & \rev{97} \\
+Sink (node) & \rev{82} & \rev{94} & \rev{99} \\
+Sinking vortex (spiral) & \rev{97} & \rev{95} & \rev{91} \\
+\hline
+\end{tabular}
+\end{center}
+A narrower band loses many of the centers. A wider band names more centers and nodes correctly but mislabels more spirals. The band also sets the weakest spiral that can be recognized, since a true spiral inside it is labeled a center even without noise. A small band keeps more of these spirals recognizable. The label does not feed the controller, so no navigation result depends on the threshold. Section~IV-E now states the tolerance and the trade-off:
 \begin{newtext}
-The classifier was designed with a small tolerance: an eigenvalue pair whose distance from the imaginary or real axis is at most 10\% of its magnitude, about $6^\circ$, counts as a center or a node
+The classifier counts an eigenvalue pair within about $6^\circ$ of the imaginary or real axis, a design tolerance of 10\% of its magnitude, as a center or a node. A wider band would catch more noisy centers but absorb weak spirals, and noise still moves some estimates across the edge of that band.
 \end{newtext}
 
 \cmt{4}{Table III shows that increasing the number of robots from three to four improves the attraction precision but increases the localization error in the vortex field. Since the two formations differ in both geometry and spatial extent, please further clarify their respective effects on the estimation performance.}
+\resp The increase in localization error was a scoring error of ours. For the four-robot vortex runs, we had located $\mathbf{p}^*$ from the readings of only three of the four robots, which displaced it by \rev{24}~mm. With all four, the localization error is \rev{11}~mm, against \rev{15}~mm with three robots, and the bias is \rev{4}~mm instead of 24~mm. The precision is unchanged at 14~mm. Table~III(a), Fig.~6(c), and Sections~V-C and~VI-A are corrected, including the matched simulations. The three-robot and orbit hardware results do not change.
 
-\resp The increase in localization error came from the scoring error described above. With it corrected, the fourth robot improves the precision, from \rev{36} to \rev{14}~mm, and the localization error does not increase: it is \rev{11}~mm with four robots and \rev{15}~mm with three.
+On the two effects: in geometry, the fourth reading lowers $c_w$ in (9) at $\mathbf{p}^*$ from $1/3$ to $1/4$. In spatial extent, the square's larger radius (\rev{0.17}~m against \rev{0.15}~m) raises the curvature term of (8). Varying one at a time on the reconstructed vortex, the fourth robot lowers the localization error by \rev{3} to \rev{4}~mm, and the change in radius moves it by less than \rev{1}~mm. Section~V-C now reports both.
 
-The effects of geometry and spatial extent can be read from (8) and (9). Both formations are regular polygons, so $c_w = \frac{1}{n}\bigl(1 + 2\|\mathbf{e}\|^2/R^2\bigr)$ for $n$ robots, and the bound (8) has the same form for both. Going from a triangle to a square therefore adds a reading, which lowers $c_w$ at the critical point from $1/3$ to $1/4$, and the variance of the estimate with it. The spatial extent enters only through the radius $R$: a larger formation raises the curvature term and shortens the extrapolation $\|\mathbf{e}\|/R$. The square held $R = \rev{0.17}$~m and the triangle \rev{0.15}~m, and in the matched simulations both localized to \rev{8}~mm, so geometry and extent had little net effect at this size. On hardware the four-robot cluster also ended closer to $\mathbf{p}^*$ than its matched simulations predict. The two sets were recorded in separate sessions, so we do not attribute that whole gain to the fourth robot. Section~V-C now reads:
-\begin{newtext}
-Precision improved to \rev{0.014}~m from \rev{0.036}~m with three, and the localization error to \rev{0.011}~m from \rev{0.015}~m. The fourth reading lowers $c_w$ in (9) at $\mathbf{p}^*$ from $1/3$ to $1/4$, while the square's larger radius, $R = \rev{0.17}$~m against \rev{0.15}~m, raises the curvature term of (8). The matched simulations show little net effect of geometry or size, localizing to \rev{8}~mm with either formation.
-\end{newtext}
-Section~V-B now also gives the triangle's measured side in the vortex attraction runs, \rev{0.26}~m, in place of ``about 0.3~m''.
-
-\section*{Reviewers 2 and 3}
-
-We thank both reviewers for their time and for recommending acceptance.
-
-\section*{Other changes}
-
-To stay within twelve pages, we shortened two passages that repeated others (in Sections~II-C and~V-C), cropped Fig.~4, and slightly reduced Figs.~3, 5, and~7. No result was removed.
+To stay within twelve pages, we removed one repeated passage in Section~V-C, shortened four sentences, and made Figs.~4 and~7 5\% smaller.
 
 Sincerely,\\
 Christopher Waight and Christopher A. Kitts

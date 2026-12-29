@@ -1,0 +1,115 @@
+% DRAFT response, round 2, IEEE Systems Journal ISJ-RE-26-22639.R1. Written 2026-12-28 for Chris to edit.
+% It describes the edits in apply_R2_edits.py, applied to the R2 copy 2026-12-28. Reviewer comments are verbatim.
+% Numbers not in the paper come from analysis/reviewer1_round2_checks.py.
+% \rev marks numbers to check. Quoted passages (newtext) must match the paper.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amsfonts}
+\usepackage{xcolor}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\newcommand{\rev}[1]{#1}
+\newcommand{\open}[1]{\textcolor{magenta}{[#1]}}
+\newcommand{\cmt}[2]{\textbf{Comment #1.}~\textit{#2}\par}
+\newcommand{\resp}{\par\textbf{Response.}~}
+\newenvironment{newtext}{\begin{quote}\small\sloppy}{\end{quote}}
+\begin{document}
+
+\begin{center}
+{\large\bfseries Response to the Associate Editor and Reviewers}\\[3pt]
+Manuscript ISJ-RE-26-22639.R1, ``Adaptive Navigation of Multirobot Systems to Critical Points in 2D Vector Fields in Simulation and Experiment''\\[2pt]
+C. Waight and C. A. Kitts\\[2pt]
+\open{submission date}
+\end{center}
+
+Dear Associate Editor and Reviewers,
+
+Thank you for reading the revision closely. We are grateful to Reviewers~2 and~3 for recommending acceptance, and to Reviewer~1 for four comments that made the paper clearer. Each is answered below. Comment~4 also led us to an error in how one set of hardware runs was scored, so we describe that correction first. Every change is marked in the accompanying PDF, relative to the previous revision.
+
+\section*{A correction to the four-robot vortex results}
+
+On hardware, attraction errors are measured from the critical point $\mathbf{p}^*$ of the printed field, found as the zero of an affine field fitted to the robots' own readings. For the four-robot vortex runs, that fit had used the readings of only three of the four robots. Almost no readings were left on the fourth robot's side of the point, and $\mathbf{p}^*$ was displaced by \rev{24}~mm. We refitted it with all four robots, as was already done with all three robots in the three-robot sets, then rescored the \rev{79} runs and reran the simulations matched to them.
+
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\hline
+Vortex attraction, Table~III(a) & Three robots & Four robots, previous & Four robots, corrected \\
+\hline
+Bias (mm) & 7 & 24 & \rev{4} \\
+Precision $\sigma$ (mm) & 36 & 14 & 14 \\
+Final error $\bar{e}_f \pm s_e$ (mm) & 34$\pm$14 & 26$\pm$9 & \rev{13$\pm$7} \\
+Localization error (mm) & 15 & 25 & \rev{11} \\
+Trials within 3/4/5~cm (\%) & 39/69/91 & 65/86/100 & \rev{99/100/100} \\
+\hline
+\end{tabular}
+\end{center}
+
+Table~III(a), Fig.~6(c), and Sections~V-C and~VI-A now carry the corrected values. The three-robot hardware results do not change. The orbit results do not change either: the readings in those runs surround the critical point evenly, and refitting its position moves the radial biases by at most \rev{1.3}~mm. We also corrected two entries in the simulation row of Table~III(a), from 23 to \rev{22}~mm, that predated our final robot model.
+
+\section*{Reviewer 1}
+
+\cmt{1}{In Section II-B, the measurement noise is assumed to be independent across robots when deriving (9). The authors are encouraged to briefly justify this assumption in practical applications.}
+
+\resp In practice each robot carries and reads its own sensor, as separate vehicles with their own flow sensors would in the field, so the random error in one reading does not depend on the others. Our hardware supports this. With the robots at rest at the end of the attraction runs, the cycle-to-cycle changes in the readings of any two robots have a correlation of at most \rev{0.05} in magnitude. An error that the robots share, such as a common calibration bias, is not independent. Adding robots does not average it out, and it acts on the estimate as a fixed distortion, which Section~VI-A discusses. Section~II-B now reads:
+\begin{newtext}
+Each robot carries its own sensor, as separate vehicles in the field would, so measurement noise is independent across robots; a shared calibration error is instead a fixed distortion (Section~VI-A).
+\end{newtext}
+
+\cmt{2}{The stability condition in (15) is derived from a simplified sampled-data model in which the actuator lag is treated as an additional delay. Please explicitly state the applicable range of the delay relative to the sampling period.}
+
+\resp Condition (15) applies when the total delay is between a quarter and all of one sampling period, $\Delta t/4 \le L + \tau \le \Delta t$. The upper end comes from the model, which uses only the current and previous commands, so the delay must fit within one sampling period. Below the lower end, the second Jury condition binds instead, and the limit becomes $k < 2/\bigl(g(\Delta t - 2(L + \tau))\bigr)$. The testbed lies inside this range, with $L + \tau = 0.75\,\Delta t$.
+
+We also checked the simplification itself, treating the lag as added delay. Over this whole range, and for every split between delay and lag that we tried, the gain limit from the eigenvalues of the exact loop (13) is never more than about \rev{3}\% below (15); at our values it is \rev{4}\% above. Section~III-D now limits $f = (L + \tau)/\Delta t$ to at most 1 where it is defined, and states the range directly after (15):
+\begin{newtext}
+This limit applies for $\Delta t/4 \le L + \tau \le \Delta t$, a total delay between a quarter and all of one sampling period; here it is $0.75\,\Delta t$.
+\end{newtext}
+
+\cmt{3}{In Section IV-E, an angular threshold of approximately 6$^\circ$ is adopted for critical point classification. How is this threshold determined? A brief explanation of its selection would be helpful.}
+
+\resp The threshold is a design tolerance of 10\%. A center has eigenvalues with exactly zero real part, which no noisy estimate satisfies, so the classifier needs some tolerance to name a center at all. We label a pair a center when its real part is at most 10\% of its magnitude, and a node when its imaginary part is. As an angle this is $\arcsin(0.1)$, about $6^\circ$. The value was chosen as a small tolerance and was not optimized. It sets a trade-off: at 0.02~m/s noise, we estimate that widening the band to about $9^\circ$ would raise the accuracy on the vortex by about \rev{11} percentage points but lower it on the spirals by about \rev{4}, because weak spirals would be labeled centers. The label does not feed the controller, so no navigation result depends on it. Section~IV-E now reads:
+\begin{newtext}
+The classifier counts an eigenvalue pair within about $6^\circ$ of the imaginary or real axis, a design tolerance of 10\% of its magnitude, as a center or a node. A wider band would catch more noisy centers but absorb weak spirals, and noise still moves some estimates across the edge of that band.
+\end{newtext}
+
+\cmt{4}{Table III shows that increasing the number of robots from three to four improves the attraction precision but increases the localization error in the vortex field. Since the two formations differ in both geometry and spatial extent, please further clarify their respective effects on the estimation performance.}
+
+\resp The increase in localization error came from the scoring error described above. With it corrected, the fourth robot improves the precision, from \rev{36} to \rev{14}~mm, and the localization error does not increase: it is \rev{11}~mm with four robots and \rev{15}~mm with three.
+
+The two effects can be separated in (8) and (9). Both formations are regular polygons, so $c_w = \frac{1}{n}\bigl(1 + 2\|\mathbf{e}\|^2/R^2\bigr)$ for $n$ robots, and the bound (8) has the same form for both.
+\begin{itemize}
+\item \textbf{Geometry.} Going from a triangle to a square adds a reading. This lowers $c_w$ at the critical point from $1/3$ to $1/4$, and the variance of the estimate with it.
+\item \textbf{Spatial extent.} The size enters only through the radius $R$. A larger formation raises the curvature term of (8) and shortens the extrapolation $\|\mathbf{e}\|/R$. In these runs the square held $R = \rev{0.17}$~m and the triangle \rev{0.15}~m.
+\end{itemize}
+To measure each effect alone, we evaluated the estimator on the reconstructed vortex while varying one at a time, with the formation within 3~cm of $\mathbf{p}^*$ and averaged over every heading:
+
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\hline
+Mean localization error (mm) & Three robots & Four robots \\
+\hline
+$R = 0.15$~m & \rev{12.6} & \rev{9.9} \\
+$R = 0.17$~m & \rev{13.4} & \rev{9.6} \\
+$R = 0.35$~m & \rev{20.4} & \rev{16.5} \\
+\hline
+\end{tabular}
+\end{center}
+
+At the sizes we used, the fourth robot lowers the error by \rev{3} to \rev{4}~mm and the difference in radius changes it by less than \rev{1}~mm, so geometry matters more than extent. Extent matters once the formation is much larger, as the last row shows. On hardware the precision improved by more than the estimator alone explains. The two sets were recorded in separate sessions, so we do not attribute that whole gain to the fourth robot. Section~V-C now reads:
+\begin{newtext}
+Precision improved to \rev{0.014}~m from \rev{0.036}~m with three, and the localization error to \rev{0.011}~m from \rev{0.015}~m. In geometry, the fourth reading lowers $c_w$ in (9) at $\mathbf{p}^*$ from $1/3$ to $1/4$; in size, the square's larger radius in these runs, $R = \rev{0.17}$~m against \rev{0.15}~m, raises the curvature term of (8). Varied one at a time on the reconstructed vortex, within 3~cm of $\mathbf{p}^*$ and averaged over heading, the fourth robot lowers the localization error by \rev{3} to \rev{4}~mm, and the change in radius moves it by less than \rev{1}~mm.
+\end{newtext}
+
+\section*{Reviewers 2 and 3}
+
+We thank both reviewers for their time and for recommending acceptance.
+
+\section*{Other changes}
+
+To stay within twelve pages, we removed the opening of Section~V-C, which repeated the run counts of Section~V-B, shortened four sentences (in Sections~II-B, IV-C, V-C, and~VI-A), and made Figs.~4 and~7 5\% smaller. No result was removed.
+
+Sincerely,\\
+Christopher Waight and Christopher A. Kitts
+
+\end{document}

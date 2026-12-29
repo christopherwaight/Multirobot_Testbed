@@ -1,4 +1,4 @@
-"""Load the 2025 hardware attraction runs used in the paper, with each session's fitted p*.
+"""Load the 2025 hardware attraction runs used in the paper, with p* at the OptiTrack origin.
 
 Sets (decision 2026-11-16: no subgroup averages, no crossed-mux runs, no 2025 orbits):
   vortex 3R  2025-08-06  data_hardware_campaign_07_31_2025/Vortex/three_robot/convergence, run1..80
@@ -6,10 +6,10 @@ Sets (decision 2026-11-16: no subgroup averages, no crossed-mux runs, no 2025 or
              extra1 -> run 43 and extra2 -> run 64 (2026 runs, Extras/HANDLING_NOTES.txt), flagged
   vortex 4R  2025-10-09  data_hardware_campaign_10_09_2025/Vortex/four_robot/convergence/
              least_squares_run1-80 (run35 is not a run log; 79 runs)
-p* per session is the zero of the field fitted to that session's own readings, every robot included
-(centres.field_zero). The readings come from the run files. Until 2026-12-28 they came from the CSVs the
-reconstruction nets were trained from, which hold robots 1 to 3 only, so the four-robot p* left out robot 4
-and was 24 mm off.
+p* is the OptiTrack origin (0, 0): in 2025 the origin was placed on the critical point of the printed map
+(Chris, 2026-12-29). hardware/centre_check.py finds the printed center within about 1 cm of it in every set.
+Until 2026-12-29 p* was fitted to each session's own readings (centres.field_zero), which misses the center by
+about 3 cm; see centre_check.py. The two 2026 extras are the exception: they are placed by the 2026 saddle center.
 """
 import glob
 import os
@@ -65,10 +65,10 @@ def session_readings(runs):
 
 
 def session_centre(runs):
-    """Fit p* from the readings of this session."""
+    """p* of a 2025 session: the OptiTrack origin. The old fitted zero is kept in the info for comparison."""
     P, H, S = session_readings(runs)
     c, J, n = field_zero(P, decode(H, S), (0.0, 0.0))
-    return c, dict(readings=n, det=float(np.linalg.det(J)))
+    return np.zeros(2), dict(reference="OptiTrack origin", old_fitted_zero=c.tolist(), readings=n)
 
 
 def extras_adapted(c25, c26=(0.8123, 0.7973), theta_deg=90.0):
