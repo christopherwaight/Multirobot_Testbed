@@ -62,6 +62,24 @@ class TreeCluster:
         start = np.array([start[i] for i in range(1, self.kin.N + 1)])
         start += np.asarray(center) - start.mean(axis=0)
         self.robots = [Omnibot(x, y, timestep, **robot) for x, y in start]
+        radius = np.linalg.norm(start - start.mean(axis=0), axis=1).max()
+        self._per_radius = {name: value / radius for name, value in self.desired.items()
+                            if _is_length(name)}
+        self._spread_per_radius = start.var(axis=0).sum() / radius**2
+
+    def set_radius(self, radius):
+        """Change the size the shape feedback holds. The shape itself is unchanged."""
+        for name, value in self._per_radius.items():
+            self.desired[name] = value * radius
+
+    def get_radius(self):
+        """Present size, from the mean square distance of the robots to their centroid."""
+        spread = np.reshape(self.get_robot_positions(), (-1, 2)).var(axis=0).sum()
+        return np.sqrt(spread / self._spread_per_radius)
+
+    def get_readings(self):
+        """The flow at each robot, (n, 2)."""
+        return np.array([self.field.get_value(*r.get_position()) for r in self.robots], dtype=float)
 
     def get_robot_positions(self):
         """Flat tuple (x1, y1, x2, y2, ...)."""
@@ -73,7 +91,8 @@ class TreeCluster:
 
     def move(self, primitive):
         """Advance one timestep under primitive(cluster) -> (vx_c, vy_c)."""
-        positions = {i + 1: tuple(r.get_position()) for i, r in enumerate(self.robots)}
+        positions = np.reshape(self.get_robot_positions(), (-1, 2))
+        positions = {i + 1: tuple(p) for i, p in enumerate(positions)}
         state = self.kin.forward_kinematics(positions)
         vx_c, vy_c = primitive(self)
 

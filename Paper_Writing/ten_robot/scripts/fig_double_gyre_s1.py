@@ -1,9 +1,8 @@
 """
-Paper figure: s1 of the double gyre, true and from the quadratic and cubic
-fits. Top, the whole field as an elevation surface, with each fit read at the
-centroid of a cluster placed at every point (view and colors of the
-second-order paper's double-gyre figure). Bottom, one cluster on the trench,
-with its single fit read over the footprint.
+Paper figure: s1 of the double gyre over the footprint of one cluster on the
+trench, true and from a single quadratic or cubic fit. Also prints the error of
+each fit over the whole field, read at the centroid of a cluster placed at
+every point (quoted in the text).
 """
 import sys
 
@@ -76,57 +75,30 @@ def main():
               f"footprint {np.sqrt(np.mean((l - local[0])[inside]**2)):.4f}; across the trench, "
               f"s1 at -rho, 0, +rho: {l[mid, 0]:.3f} {l[mid, mid]:.3f} {l[mid, -1]:.3f}")
 
-    plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 8})
-    fig = plt.figure(figsize=(7.1, 4.5))
-    X, Y = np.meshgrid(xs, ys)
-    on_separatrix = len(xs) // 2
-    crest = len(ys) // 2
-    whole_norm = plt.Normalize(min(w.min() for _, w in whole), 0)
-    local_norm = plt.Normalize(min(l.min() for l in local), max(l.max() for l in local))
+    plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 7})
+    fig, axes = plt.subplots(1, 3, figsize=(3.45, 1.45), sharey=True, layout="constrained")
+    norm = plt.Normalize(min(l.min() for l in local), max(l.max() for l in local))
+    titles = ["(a) True $s_1$", "(b) Quadratic fit", "(c) Cubic fit"]
 
-    for j, ((name, w), l) in enumerate(zip(whole, local)):
-        left = 0.035 + 0.295 * j
-        ax = fig.add_axes([left - 0.02, 0.50, 0.295, 0.46], projection="3d", computed_zorder=False)
-        ax.patch.set_alpha(0.0)
-        ax.plot_surface(X, Y, w, facecolors=CMAP(whole_norm(w)), rcount=121, ccount=121,
-                        linewidth=0, shade=True, rasterized=True, zorder=1)
-        ax.plot(np.zeros_like(ys), ys, w[:, on_separatrix], color="black", lw=1.6, zorder=2)
-        ax.scatter([0], [0], [w[crest, on_separatrix]], color=RED, s=16, depthshade=False, zorder=3)
-        ax.set_xlabel("$x$ (m)", labelpad=-6)
-        ax.set_ylabel("$y$ (m)", labelpad=-6)
-        ax.set_xticks([-1, 0, 1])
-        ax.set_yticks([-0.5, 0, 0.5])
-        ax.set_zticks([-1, -0.5, 0])
-        ax.set_zlim(-1.01, 0.06)
-        ax.tick_params(labelsize=6, pad=-2)
-        ax.view_init(elev=28, azim=-128)
-        ax.set_box_aspect((2.0, 1.0, 1.1), zoom=0.92)
-        fig.text(left + 0.13, 0.985, f"({'abc'[j]}) {name}", ha="center", va="top")
-
-        ax = fig.add_axes([left + 0.035, 0.085, 0.20, 0.335])
+    for j, (ax, l) in enumerate(zip(axes, local)):
         shown = np.where(inside, l, np.nan)
-        ax.pcolormesh(c[0] + d, c[1] + d, shown, cmap=CMAP, norm=local_norm,
-                      shading="auto", rasterized=True)
-        ax.contour(c[0] + d, c[1] + d, shown, 9, colors="white", linewidths=0.7,
+        mesh = ax.pcolormesh(c[0] + d, c[1] + d, shown, cmap=CMAP, norm=norm,
+                             shading="auto", rasterized=True)
+        ax.contour(c[0] + d, c[1] + d, shown, 9, colors="white", linewidths=0.6,
                    linestyles="solid")
-        ax.axvline(0, color=RED, ls="--", lw=1.2)
+        ax.axvline(0, color=RED, ls="--", lw=1.1)
         if j > 0:
-            ax.plot(*(c + shapes[j + 1]).T, "o", ms=5, color=INK, mec="white",
-                    mew=0.8, clip_on=False, zorder=5)
+            ax.plot(*(c + shapes[j + 1]).T, "o", ms=3.5, color=INK, mec="white",
+                    mew=0.6, clip_on=False, zorder=5)
         ax.set_aspect("equal")
-        ax.set_xlabel("$x$ (m)", labelpad=1)
-        if j == 0:
-            ax.set_ylabel("$y$ (m)")
-        ax.tick_params(labelsize=7)
-        ax.set_title(f"({'def'[j]}) {name}", fontsize=8)
-
-    for norm, rect in [(whole_norm, [0.915, 0.58, 0.012, 0.30]),
-                       (local_norm, [0.915, 0.10, 0.012, 0.30])]:
-        bar = fig.colorbar(cm.ScalarMappable(norm=norm, cmap=CMAP), cax=fig.add_axes(rect))
-        bar.set_label("$s_1$ (1/s)")
-        bar.ax.tick_params(labelsize=7)
+        ax.set_xticks([-0.1, 0, 0.1])
+        ax.set_yticks([0.1, 0.2, 0.3, 0.4])
+        ax.set_xlabel("$x$ (m)")
+        ax.set_title(titles[j], fontsize=7)
+    axes[0].set_ylabel("$y$ (m)")
+    fig.colorbar(mesh, ax=axes, label="$s_1$ (1/s)", aspect=12, shrink=0.55)
     fig.savefig(PAPER_DIR / "figures/double_gyre_s1.pdf", dpi=400)
-    fig.savefig(PAPER_DIR / "figures/double_gyre_s1.png", dpi=200)
+    fig.savefig(PAPER_DIR / "figures/double_gyre_s1.png", dpi=400)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ Follow-up studies of the ten-robot controllers. Fields, gains, starts and
 success rules come from ten_robot_runs.py.
 
   noise      cubic and quadratic controllers against measurement noise
+  full_noise the 270 runs of the main campaign with 2 mm/s of noise
   strength   eddy and front weaker than the one the quadratic baseline is tuned to
   observer   the same start seen by observers rotating at different rates
   crossing   s1 runs over the pass with other formations, moved as rigid bodies
@@ -38,6 +39,7 @@ RUNS = 21
 IDEAL_ROBOT = dict(time_constant=0.0, stiction_model="deadzone", stiction_threshold=0.0,
                    max_velocity=0.3, command_gain=1.0, input_delay=0.0)
 
+FULL_NOISE = 0.002          # m/s, the noise rows of the results table
 # Second derivative at the center of the eddy and across the front
 CURVATURE = {"eddy": eddy.DEFAULTS["omega0"] / eddy.DEFAULTS["sigma"] ** 2,
              "front": 2 * front.DEFAULTS["a"] / front.DEFAULTS["w"] ** 2}
@@ -82,6 +84,12 @@ def noise_jobs():
             for level in NOISE_LEVELS:
                 for i, spec in enumerate(base_specs(controller)):
                     yield {**spec, "noise": level, "noise_seed": [runs.SEED, i]}, fit
+
+
+def full_noise_jobs():
+    """Every run of the main campaign again, with noise."""
+    for i, spec in enumerate(runs.make_specs()):
+        yield {**spec, "noise": FULL_NOISE, "noise_seed": [runs.SEED, i]}, "cubic"
 
 
 def strength_jobs():
@@ -176,7 +184,7 @@ def crossing_jobs():
 
 
 def summarize(study, rows):
-    if study in ("noise", "strength"):
+    if study in ("noise", "full_noise", "strength"):
         keys = ("controller", "fit", "strength", "noise")
         for key in dict.fromkeys(tuple(r[k] for k in keys) for r in rows):
             g = [r for r in rows if tuple(r[k] for k in keys) == key]
@@ -202,7 +210,7 @@ def summarize(study, rows):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("study", choices=["noise", "strength", "observer", "crossing"])
+    parser.add_argument("study", choices=["noise", "full_noise", "strength", "observer", "crossing"])
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
     with mp.Pool(args.workers) as pool:
@@ -211,7 +219,8 @@ def main():
         elif args.study == "crossing":
             rows = pool.map(crossing, list(crossing_jobs()), chunksize=4)
         else:
-            jobs = noise_jobs() if args.study == "noise" else strength_jobs()
+            jobs = {"noise": noise_jobs, "full_noise": full_noise_jobs,
+                    "strength": strength_jobs}[args.study]()
             rows = pool.map(run_fit, list(jobs), chunksize=3)
     os.makedirs(runs.OUT_DIR, exist_ok=True)
     with open(os.path.join(runs.OUT_DIR, f"study_{args.study}.csv"), "w", newline="") as f:
