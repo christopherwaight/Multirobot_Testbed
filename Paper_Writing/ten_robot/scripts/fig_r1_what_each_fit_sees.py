@@ -47,9 +47,10 @@ def quantity(row, J):
     return J[1, 0] - J[0, 1] if row == 0 else -np.linalg.eigvalsh((J + J.T) / 2)[0]
 
 
-def main():
-    plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 7})
-    fig, axes = plt.subplots(2, 3, figsize=(3.45, 2.35), layout="constrained")
+def main(name="r1_what_each_fit_sees", size=(3.45, 2.35), font=7, bars=("right", "right"),
+         bar_aspect=12):
+    plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": font})
+    fig, axes = plt.subplots(2, 3, figsize=size, layout="constrained")
     shapes = {1: (pentagon_center(), 6), 2: (load_positions() / RHO, 10)}
     for i, spec in enumerate(ROWS):
         c, rho = np.array(spec["center"]), spec["radius"]
@@ -74,7 +75,7 @@ def main():
                         clip_on=False, zorder=5)
             if i == 0:
                 ax.plot(0, 0, "x", color=RED, ms=5.5, mew=1.5, zorder=6)
-                ax.set_title(["True", "Quadratic fit", "Cubic fit"][j], fontsize=7, pad=3)
+                ax.set_title(["True", "Quadratic fit", "Cubic fit"][j], fontsize=font, pad=3)
             else:
                 ax.axvline(0, color=RED, ls="--", lw=1.1)
                 ax.set_xlabel("$x$ (m)", labelpad=1)
@@ -85,9 +86,12 @@ def main():
             ax.set_yticks([0, 0.5] if i == 0 else [0.1, 0.4])
             ax.tick_params(length=2, labelleft=j == 0)
         axes[i, 0].set_ylabel("$y$ (m)", labelpad=1)
-        fig.colorbar(mesh, ax=axes[i], label=spec["name"], aspect=12, shrink=0.85)
+        bar = fig.colorbar(mesh, ax=axes[i], label=spec["name"], aspect=bar_aspect, shrink=0.85,
+                     location=bars[i])
+        if bars[i] != "right":    # horizontal bars are named at their left end
+            bar.ax.xaxis.set_label_coords(-0.13, [1.6, 0.9][i])
     for ext in ("pdf", "png"):
-        fig.savefig(PAPER_DIR / f"figures/r1_what_each_fit_sees.{ext}", dpi=400)
+        fig.savefig(PAPER_DIR / f"figures/{name}.{ext}", dpi=400)
 
 
 if __name__ == "__main__":

@@ -38,11 +38,11 @@ def measured_width(feature, radius, headings=HEADINGS):
     return np.array(out)
 
 
-def main():
+def main(name="r1_formation", size=(3.45, 1.62)):
     pos = load_positions() / RHO
     outer = np.linalg.norm(pos, axis=1) > 0.9
     plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 8})
-    fig, (left, right) = plt.subplots(1, 2, figsize=(3.45, 1.62), layout="constrained",
+    fig, (left, right) = plt.subplots(1, 2, figsize=size, layout="constrained",
                                       width_ratios=[1, 1.12])
     for radius in (1.0, 0.5):
         left.add_patch(plt.Circle((0, 0), radius, fill=False, ls=":", lw=0.8, color=GRAY))
@@ -86,7 +86,7 @@ def main():
                  borderaxespad=0, labelspacing=0.25)
     right.set_title("(b)", fontsize=8, pad=2)
     for ext in ("pdf", "png"):
-        fig.savefig(PAPER_DIR / f"figures/r1_formation.{ext}", dpi=300)
+        fig.savefig(PAPER_DIR / f"figures/{name}.{ext}", dpi=300)
 
 
 if __name__ == "__main__":

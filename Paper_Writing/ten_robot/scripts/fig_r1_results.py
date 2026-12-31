@@ -24,7 +24,7 @@ METHODS = [("ten sized", "Ten robots, own size", "#2a78d6", "o", "-"),
            ("six right", "Six robots, nominal width", "#eda100", "D", ":")]
 
 
-def main():
+def main(name="r1_results", size=(7.1, 1.95), ratios=(1, 1, 1.25, 1.25)):
     runs = pd.read_csv(DATA / "main.csv")
     width = pd.read_csv(DATA / "width.csv")
     nominal = runs[runs.noise == 0.002]
@@ -34,8 +34,8 @@ def main():
     t = 0.1 * np.arange(paths.shape[1])
 
     plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 8})
-    fig, axes = plt.subplots(1, 4, figsize=(7.1, 1.95), layout="constrained",
-                             width_ratios=[1, 1, 1.25, 1.25])
+    fig, axes = plt.subplots(1, 4, figsize=size, layout="constrained",
+                             width_ratios=ratios)
     for ax, feature, U, title in ((axes[0], "eddy", eddy.DEFAULTS["U"], "(a) Eddy"),
                                   (axes[1], "front", front.DEFAULTS["U"], "(b) Front")):
         rows = runs[(runs.feature == feature) & (runs.method == "ten sized")
@@ -79,7 +79,7 @@ def main():
     fig.legend(*axes[2].get_legend_handles_labels(), loc="outside lower center", ncols=4,
                frameon=False, fontsize=7.5, handlelength=2.6, columnspacing=2.0)
     for ext in ("pdf", "png"):
-        fig.savefig(PAPER_DIR / f"figures/r1_results.{ext}", dpi=300)
+        fig.savefig(PAPER_DIR / f"figures/{name}.{ext}", dpi=300)
 
 
 if __name__ == "__main__":

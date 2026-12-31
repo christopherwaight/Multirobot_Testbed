@@ -11,12 +11,12 @@ LAYERS = [(0.0, 3.62, "Adaptive navigation", "#e3e3df"),
           (5.98, 7.60, "Robot", "#f8f8f6")]
 
 
-def main():
+def main(name="r1_architecture", size=(3.45, 1.72)):
     plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 8})
-    fig, ax = plt.subplots(figsize=(3.45, 1.72))
-    for x0, x1, name, color in LAYERS:
+    fig, ax = plt.subplots(figsize=size)
+    for x0, x1, layer, color in LAYERS:
         ax.add_patch(plt.Rectangle((x0, 0), x1 - x0, 3.72, fc=color, ec="none"))
-        ax.text((x0 + x1) / 2, 3.48, name, ha="center", va="center", fontsize=8, style="italic")
+        ax.text((x0 + x1) / 2, 3.48, layer, ha="center", va="center", fontsize=8, style="italic")
 
     def box(x, y, w, h, label):
         ax.add_patch(plt.Rectangle((x, y), w, h, fc="white", ec=INK, lw=0.9, zorder=3))
@@ -55,7 +55,7 @@ def main():
     ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)
     for ext in ("pdf", "png"):
-        fig.savefig(PAPER_DIR / f"figures/r1_architecture.{ext}", dpi=300)
+        fig.savefig(PAPER_DIR / f"figures/{name}.{ext}", dpi=300)
 
 
 if __name__ == "__main__":
