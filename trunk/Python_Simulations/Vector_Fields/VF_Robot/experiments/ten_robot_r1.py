@@ -9,19 +9,15 @@ run) and one file of centroid paths to experiments/outputs/ten_robot_r1/.
   robust    position noise, unequal robots (at two angle gains), and distant starts
   gyre      separatrix of the steady and time-periodic double gyre
 
-  venv/bin/python3 experiments/ten_robot_r1.py main
+The laws in feature_primitives.py have since changed. To rerun these studies, check out
+commit fdd4503. ten_robot_paper.py reuses the fields, clusters, starts and scores below.
 """
-import csv
-import multiprocessing as mp
 import os
-import sys
 
 import ten_robot_runs as runs                    # also sets the import paths
 import numpy as np
 
 from src.control.cubic_primitives import cubic_basis
-from src.control.feature_primitives import eddy_step, front_step, separatrix_step
-from src.control.pentagon_primitives import separatrix_logic_c_step
 from src.fields.environments import Convergence_Front as front
 from src.fields.environments import Eddy_In_Stream as eddy
 from src.fields.environments.Double_Gyre import double_gyre_static
@@ -137,7 +133,9 @@ def make_cluster(s, field):
     feature, method = s["feature"], s["method"]
     six = method.startswith("six")
     true, nominal = WIDTH[feature] * s["size"], WIDTH[feature]
-    if feature == "gyre":
+    if "radius" in s:
+        radius = s["radius"]
+    elif feature == "gyre":
         radius = 0.075 if method == "six det small" else GYRE_RADIUS
     elif method == "ten sized":
         radius = FIRST_RADIUS
@@ -155,21 +153,13 @@ def make_cluster(s, field):
     if method == "ten sized" and feature != "gyre":
         cluster.radius_limits = RADIUS_LIMITS
 
-    width = {"six half": 0.5 * nominal, "six right": nominal, "six double": 2 * nominal,
-             "six told": true}.get(method)
-    if feature == "eddy":
-        return cluster, lambda c: eddy_step(c, runs.GAIN, width)
-    if feature == "front":
-        return cluster, lambda c: front_step(c, runs.GAIN, runs.RIDE_SPEED, width)
-    if method.startswith("six det"):
-        return cluster, lambda c: 3.0 * np.array(separatrix_logic_c_step(c, v_max=0.04))
-    return cluster, lambda c: separatrix_step(c, GYRE_GAIN, runs.RIDE_SPEED, width)
+    return cluster
 
 
-def simulate(s):
+def simulate(s, make_primitive):
     """Centroid path, radius, largest shape error over radius, largest condition number."""
     field = make_field(s)
-    cluster, primitive = make_cluster(s, field)
+    cluster, primitive = make_cluster(s, field), make_primitive(s)
     offsets = lambda: (np.array([r.get_position() for r in cluster.robots])
                        - cluster.get_centroid())
     first = offsets()
@@ -191,8 +181,8 @@ def simulate(s):
     return np.array(path), np.array(radii), np.array(columns), shape, condition
 
 
-def run(s):
-    path, radii, columns, shape, condition = simulate(s)
+def run(s, make_primitive):
+    path, radii, columns, shape, condition = simulate(s, make_primitive)
     t = np.arange(len(path)) * DT
     row = {k: v for k, v in s.items() if k != "noise_seed"}
     row.update(final_radius=radii[-1], shape_error=shape, condition=condition)
@@ -234,39 +224,3 @@ def score_gyre(path, columns, t, eps):
                 held=bool(np.all(to_saddle[-HOLD:] < GYRE_TOLERANCE)),
                 rms_error=float(np.sqrt(np.mean(to_saddle[-HOLD:]**2))),
                 reach_time=near[0] * DT if reached else np.nan)
-
-
-def main(study):
-    specs = [spec(study, f, m, i, **c) for f, m, c in conditions(study) for i in range(RUNS)]
-    with mp.Pool(6) as pool:
-        results = pool.map(run, specs, chunksize=10)
-    rows = [r for r, _ in results]
-    os.makedirs(OUT_DIR, exist_ok=True)
-    out = os.path.join(OUT_DIR, study)
-    with open(out + ".csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    np.savez_compressed(out + "_paths.npz", paths=np.array([p for _, p in results], np.float32))
-
-    for i in range(0, len(rows), RUNS):
-        g = rows[i:i + RUNS]
-        changed = {k: g[0][k] for k in ("noise", "size", "position_noise", "gain_spread",
-                                        "angle_gain", "distance", "eps") if g[0][k] not in (0.0,)}
-        if study == "gyre":
-            numbers = "  ".join(f"{k} {100 * np.mean([r[k] for r in g]):3.0f}%"
-                                for k in ("reached", "kept", "held"))
-        else:
-            settle = [r["settle_time"] for r in g if r["success"]]
-            numbers = (f"success {100 * np.mean([r['success'] for r in g]):3.0f}%  settle "
-                       f"{np.median(settle) if settle else np.nan:4.1f} s")
-        rms = [r["rms_error"] for r in g]
-        print(f"{g[0]['feature']:6s}{g[0]['method']:14s}{str(changed):45s} {numbers}  "
-              f"rms {np.median(rms):.3f} (max {max(rms):.3f}) m  radius "
-              f"{np.median([r['final_radius'] for r in g]):.3f}  shape "
-              f"{max(r['shape_error'] for r in g):.3f}  cond "
-              f"{max(r['condition'] for r in g):.0f}", flush=True)
-
-
-if __name__ == "__main__":
-    main(sys.argv[1])

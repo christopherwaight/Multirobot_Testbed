@@ -1,42 +1,41 @@
-% Ten-robot cubic-fit paper, first draft (2026-12-29). Target: IEEE Systems Journal, 6 pages.
-% \todo{} marks every placeholder.
+% Ten-robot cubic-fit paper, starting draft (2026-12-31). Earlier drafts are in git history.
+% Target: IEEE Systems Journal, 7 pages. Simulations: trunk/Python_Simulations/Vector_Fields/VF_Robot/
+% experiments/ten_robot_paper.py. Numbers: scripts/paper_numbers.py and scripts/fig_localization.py.
+% Figures: scripts/fig_*.py.
 \documentclass[lettersize,journal]{IEEEtran}
 
 \usepackage{amsmath,amsfonts,amssymb}
 \usepackage{graphicx}
 \usepackage{cite}
 \usepackage{url}
-\usepackage{xcolor}
 \newtheorem{proposition}{Proposition}
-\newcommand{\todo}[1]{\textcolor{magenta}{[#1]}}
 
 \begin{document}
 
-\title{Adaptive Navigation of Multirobot Systems in Vector Fields with a Cubic Fit}
+\title{Adaptive Navigation of Multirobot Systems to Eddies and Fronts in 2D Vector Fields Using Cubic Estimation}
 \author{Christopher Waight and Christopher A. Kitts,~\IEEEmembership{Senior Member,~IEEE}
 \thanks{C. Waight is a PhD Candidate in the Robotic Systems Laboratory, Department of Mechanical Engineering, Santa Clara University, Santa Clara, CA 95053 USA (e-mail: cwaight@scu.edu)}
 \thanks{C. A. Kitts is Professor and Director of the Robotic Systems Laboratory, Department of Mechanical Engineering, Santa Clara University, Santa Clara, CA 95053 USA (e-mail: ckitts@scu.edu)}
 }
 \markboth{IEEE Systems Journal}%
-{Waight and Kitts: Adaptive Navigation of Multirobot Systems in Vector Fields with a Cubic Fit}
+{Waight and Kitts: Adaptive Navigation of Multirobot Systems to Eddies and Fronts Using Cubic Estimation}
 
 \maketitle
 
 \begin{abstract}
-An eddy carried by a current can have no still water anywhere in it, and a
-front that collects floating material can lie across every streamline.
-Neither feature is a critical point of the measured flow. This paper
-develops adaptive navigation to such features with a cluster of robots that
-fits a cubic polynomial to one synchronized set of velocity measurements. We
-show that ten robots are the fewest that determine this fit, and we give a
-formation of ten, a heptagon around a triangle, that supports it at any
-rotation of the triangle. The third derivatives add a local estimate of the
-distance to a feature, which reduces navigation to three error controllers.
-They are designed to close on a drifting eddy, ride a drifting convergence
-front, and follow the trench of the smaller strain eigenvalue of a steady double gyre.
-In 270 noise-free simulated runs every cluster reached its feature and held
-it. With a reading noise of 2~mm/s, the front controller succeeded in every
-run, the eddy controller in 92\%, and the strain trench controller in 73\%.
+A strong current can leave an eddy with no still water anywhere in it, and it can carry the streamlines straight across
+a front that collects floating material. Navigation to critical points then has nothing to find. The derivatives of the flow keep both features, since an eddy center is a peak of vorticity and
+a front is a ridge of convergence. This paper develops adaptive navigation to and around such features
+with a cluster of robots that fits a polynomial to one set of simultaneous velocity
+measurements. We show that a quadratic fit never contains a peak or a ridge of these
+quantities. It gives the direction to a feature but not the distance. A cubic fit gives both, and ten robots are the fewest that determine it for a
+general flow. We construct a formation of ten, a heptagon around a triangle, and locate the feature from the slope and the
+curvature of the logarithm of the fitted quantity. One control law then attracts the cluster to an eddy or a front, orbits the eddy, or
+holds a distance beside the front. It needs neither the strength nor the width of the
+feature, and it stores nothing between cycles. The law converges when the derivatives are exact. In simulations with
+2~mm/s of measurement noise, the mean distance of ten robots from the eddy
+was within 25\% of the commanded distance in 600 of 600 orbits, at distances
+from 0.25 to 1.5 times the core size of the eddy. Six robots that were given half or twice the true width did so in none of 1200.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -46,209 +45,161 @@ robots, multirobot systems, vector fields
 
 \section{Introduction}
 
-\IEEEPARstart{I}{n} adaptive navigation, a cluster of robots steers by the
-field it measures as it moves \cite{1}. What the cluster can find depends on
-how much of the local field it recovers from one set of simultaneous
-measurements, and prior work has climbed this ladder one order at a time.
+\IEEEPARstart{A}{n} ocean eddy carries water with it as it drifts, and a front
+gathers floating material along a line \cite{1}. A cluster of robots sent to
+study either one has to find it and then stay with it as the current carries it
+away. Adaptive navigation suits this task, since the cluster steers by the field
+it measures as it moves rather than surveying the whole region first \cite{2}.
+The current also hides these features. When it is faster than the eddy's own
+swirl, the water is moving everywhere, so there is no critical point to
+navigate to. When it crosses a front, the streamlines can cross the front as
+well, and none needs to run along it. What the current leaves unchanged is the
+derivatives of the flow. The center of an eddy is a peak of vorticity, and a
+front is a ridge of convergence.
 
-At zeroth order, the cluster uses the measured flow itself. The vector-sum
-primitive steers along the average reading \cite{2}, and it has been run on an
-indoor testbed \cite{3}. At first order, a plane fit adds the slope of the
-field. Clusters climb the gradient of a scalar field \cite{4}, and in a vector
-field three robots locate, classify, and orbit a critical point \cite{5}. At
-second order, a quadratic fit adds curvature. Six robots recover the Hessian of
-a scalar field \cite{6}, and in a vector field they follow separatrices
-\todo{cite the second-order paper once it is submitted}. Primitives for
-ridges, trenches, and saddle points are established for scalar fields
-\cite{1} and verified in experiment \cite{7}, as are those for scalar fronts
-\cite{8}.
+Eddies, fronts, and related structures have been tracked with other kinds of
+information. Gliders followed a drifting eddy by fitting a vortex model to their
+measurements \cite{3}. Vehicles have followed fronts through the temperature
+\cite{4} or the salinity \cite{5} that changes across them, and the convergence of
+a front has been measured from drifter velocities \cite{6}. Robots have followed
+Lagrangian coherent structures \cite{7} by straddling them \cite{8} or by advecting
+virtual particles through the flow they measured \cite{9}. Over short times the
+attracting structures become ridges of the rate of strongest compression \cite{10},
+\cite{11}, \cite{12}, which one aircraft has estimated in simulation \cite{13}. Many of these methods need a model of the feature, a second quantity that changes across it, or a
+simulation of the flow. This paper uses the velocity alone, at one instant.
 
-The features in this paper have been tracked in other ways. Robots have
-followed Lagrangian coherent structures \cite{9} by straddling them \cite{10}
-or by advecting virtual particles through their flow measurements \cite{11}.
-Over short times, the attracting structures become trenches of $s_1$, the
-smaller eigenvalue of the strain tensor \cite{12}, \cite{13}, \cite{14}, which
-one aircraft has estimated in simulation \cite{15}. Gliders have tracked a
-drifting eddy by fitting a vortex model \cite{16}. Fronts have been followed
-through the temperature \cite{17} or salinity \cite{18} that changes across
-them. A front also gathers drifters \cite{19}, whose velocities measure its
-convergence until the flow deforms the group \cite{20}.
+What a cluster can find this way depends on how many derivatives it recovers
+from one set of simultaneous readings. The average reading gives a direction to
+steer in \cite{14}, which has been tested on an indoor testbed \cite{15}. In scalar fields,
+linear and quadratic fits give the gradient \cite{16} and the Hessian \cite{17}, and
+clusters have followed ridges and trenches \cite{2}, \cite{18} and fronts \cite{19}. In a vector
+field, a linear fit gives the location of a critical point, and a cluster that knows this location
+can go to the point or orbit it at a chosen radius \cite{20}. A quadratic fit \cite{21}
+gives the slope of the vorticity and of the convergence, which points toward an eddy or
+a front. It does not say how far away the feature is, because that also depends on how wide the
+feature is. A direction is enough to climb to a feature. It is not enough to orbit an
+eddy or to patrol beside a front, since both require a distance.
 
-This paper takes the next step, to third order. Two features of ocean flow
-motivate it. The first is an eddy carried by a current. When the current is
-faster than the eddy's own swirl, the water is moving everywhere, so there
-is no critical point for a first-order fit to find. The second is a
-convergence front, the line along which floating material collects
-\cite{19}. When a current carries the front, the streamlines can cross it and
-none needs to run along it. Both features are peaks or trenches of a
-derivative of the flow. A quadratic fit recovers the slope of such a
-quantity, which gives a direction. A cubic fit also recovers its curvature,
-which gives a local estimate of the distance.
+This paper uses a cubic fit, which adds the curvature of the vorticity and of the
+convergence, and with it the location of the feature. The cluster can then go to an eddy or a front and hold a chosen distance from it, as the linear fit
+allowed at a critical point. The contributions are as follows. First, we show what each fit can contain. A quadratic fit never contains an eddy
+center or a front, a cubic fit can, and ten robots are the fewest that determine a
+cubic fit of a general flow. Second, we construct a ten-robot formation that supports the
+fit, and we estimate the location of the feature from the slope and the curvature of the logarithm of
+the fitted quantity. Third, we develop one control law that attracts the cluster to an eddy or a front, orbits
+the eddy, or holds a distance beside the front. It uses only the current readings, and we prove that
+it converges when the derivatives are exact. Finally, we compare it in
+simulation with six robots that must be given the width of the feature, and we adapt it to the
+separatrix of a double gyre. To our knowledge, no prior work
+steers a cluster of robots by the third-order terms of a measured velocity field.
 
-The contributions are as follows. First, we show that ten robots are the
-minimum for a cubic fit and give a formation that supports it. Both follow
-from classical interpolation theory \cite{21}, which we bring to cluster
-control. Second, we show that the smaller strain eigenvalue of a quadratic fit can never contain a
-trench, while that of a cubic fit can. Third, we develop three error
-controllers from the one fit, for an eddy, a convergence front, and a strain
-trench. The first two need no tuning to the strength of the feature. To our knowledge, no prior work steers a cluster of robots by the
-third-order terms of a measured velocity field.
+\section{Flow Feature Modeling}
+\label{sec:features}
 
-\section{Three Flow Fields}
+\subsection{Derivative-Based Features and Characteristic Width}
+\label{sec:width}
+
+A planar flow assigns a velocity $\mathbf{v}(\mathbf{p}) = (u, v)$ to each
+position $\mathbf{p} = (x, y)$, and subscripts denote partial derivatives. Every
+feature in this paper is a place where some quantity $m$, built from the first
+derivatives of the flow, is largest. An eddy center is a peak of
+$m = |\omega|$, where $\omega = v_x - u_y$ is the vorticity. A front is a ridge
+of the convergence $m = -\delta$, where $\delta = u_x + v_y$ is the divergence. A
+separatrix, the line between two bodies of water that do not mix, can be a ridge of $m = -s_1$, where
+$s_1$ is the smaller eigenvalue of the strain tensor
+$\mathbf{S} = \tfrac{1}{2}(\nabla\mathbf{v} + \nabla\mathbf{v}^\top)$. It is the rate of
+strongest compression, and it is the same for a rotating observer \cite{11}.
+
+Let $m_0$ be the value of $m$ at the feature. At a small distance $d$ from a peak, or across a ridge,
+\begin{equation}
+    \ln m \approx \ln m_0 - \frac{d^2}{2L^2},
+    \label{eq:width}
+\end{equation}
+which defines the width $L$ of the feature. The slope of $\ln m$ is $d/L^2$, and its downward
+curvature is $1/L^2$. The strength $m_0$ appears in neither. The slope alone gives the distance
+$d$ only to a cluster that already knows $L$, while the slope divided by the curvature gives the distance
+with nothing known in advance.
+
+\subsection{Analytical Vortex and Front Models}
 \label{sec:fields}
 
-A planar vector field assigns a velocity
-$\mathbf{v}(\mathbf{p}) = (u, v)$ to each position $\mathbf{p} = (x, y)$, and
-its gradient is the Jacobian $\mathbf{J} = \nabla\mathbf{v}$. Subscripts
-denote partial derivatives. A critical point is a position where
-$\mathbf{v} = \mathbf{0}$.
-
-\subsection{An Eddy in a Stream}
-\label{sec:eddy}
-
-An ocean eddy spins as the surrounding current carries it. We model it as a
-Lamb--Oseen vortex \cite{22} of peak vorticity $\omega_0$ and fixed core size
-$\sigma$ in a uniform stream $\mathbf{U}$,
+We model the eddy as a Lamb--Oseen vortex \cite{22} of peak vorticity $\omega_0$
+and core size $\sigma$ in a uniform stream $\mathbf{U}$,
 \begin{equation}
     \mathbf{v} = \mathbf{U} + \frac{\omega_0\sigma^2}{r^2}
     \bigl(1 - e^{-r^2/2\sigma^2}\bigr)
     \begin{bmatrix} -r_y \\ r_x \end{bmatrix},
     \label{eq:eddy}
 \end{equation}
-where $\mathbf{r} = (r_x, r_y) = \mathbf{p} - \mathbf{p}_0 - \mathbf{U}t$ is
-the position relative to the drifting center and $r = \|\mathbf{r}\|$. In
-still water every streamline closes around the eddy center
-(Fig.~\ref{fig:eddystream}(a)). In a weak stream some streamlines still close,
-but the critical point they circle has moved off the center
-(Fig.~\ref{fig:eddystream}(b)). When
-$\|\mathbf{U}\|$ exceeds the peak swirl speed, the flow vanishes nowhere and
-no critical point exists (Fig.~\ref{fig:eddystream}(c)). The eddy is still
-present in the vorticity $\omega = v_x - u_y = \omega_0 e^{-r^2/2\sigma^2}$,
-which peaks at its center
-(Fig.~\ref{fig:eddystream}, shading). The stream is uniform, so it changes no
-derivative of the flow.
+where $\mathbf{r} = (r_x, r_y)$ is the position relative to the drifting center and
+$r = \|\mathbf{r}\|$. Its vorticity is $\omega = \omega_0 e^{-r^2/2\sigma^2}$, so its
+width is $L = \sigma$, and (\ref{eq:width}) holds for it at every distance. We model the front as a line with unit normal $\mathbf{n}$,
+peak convergence $a$, and length scale $w$,
+\begin{equation}
+    \mathbf{v} = \mathbf{U} - a w \tanh(d/w)\,\mathbf{n},
+    \label{eq:front}
+\end{equation}
+where $d$ is the signed distance from the drifting front. Its convergence is
+$-\delta = a\,\mathrm{sech}^2(d/w)$, so its width is $L = w/\sqrt{2}$.
+
+Fig.~\ref{fig:eddystream} shows both as the stream gets stronger. In still water
+the streamlines circle the eddy center and end on the front. In a weak stream
+they circle a critical point that has moved off the center and gather on a line
+beside the front. When $\|\mathbf{U}\|$ exceeds the peak swirl speed, or
+$|\mathbf{U}\cdot\mathbf{n}|$ exceeds $aw$, neither flow has a critical point.
+The shading, which is $m$, is the same in every case.
 
 \begin{figure}[!t]
     \centering
     \includegraphics[width=\columnwidth]{figures/eddy_stream.pdf}
     \caption{The eddy (top) and the front (bottom) as a stream in the $+x$
-    direction gets stronger. The shading is the quantity that marks the
-    feature, the vorticity $\omega$ or the convergence $-\delta$, and no stream
-    changes it. The streamlines do change. (a), (d) Without a stream they
-    circle the eddy center (cross) and gather on the front (dashed). (b), (e)
-    In a weak stream they circle a critical point (ring) and gather on a line
-    (solid) that are off the feature. (c), (f) In a strong stream they do
+    direction gets stronger. The shading is the vorticity $\omega$ or the convergence
+    $-\delta$, which no stream changes. The streamlines do change. (a), (d) Without a
+    stream they circle the eddy center (cross) and gather on the front (dashed).
+    (b), (e) In a weak stream they circle a critical point (ring) and gather on a
+    line (solid) that are off the feature. (c), (f) In a strong stream they do
     neither.}
     \label{fig:eddystream}
 \end{figure}
 
-\subsection{A Convergence Front in a Stream}
-\label{sec:front}
-
-Floating material collects along a line when the surface water flows toward
-it from both sides. For a straight front with unit normal $\mathbf{n}$, peak
-convergence $a$, and width $w$,
-\begin{equation}
-    \mathbf{v} = \mathbf{U} - a w \tanh(d/w)\,\mathbf{n},
-    \label{eq:front}
-\end{equation}
-where $d = (\mathbf{p} - \mathbf{p}_0 - \mathbf{U}t)\cdot\mathbf{n}$ is the
-signed distance from the drifting front. In still water the streamlines end on the
-front (Fig.~\ref{fig:eddystream}(d)). In a weak stream they gather on a
-parallel line, where the stream and the inflow cancel across the front
-(Fig.~\ref{fig:eddystream}(e)). When $|\mathbf{U}\cdot\mathbf{n}| > aw$ the
-velocity across the front never changes sign, so every streamline crosses the
-front and none runs along it (Fig.~\ref{fig:eddystream}(f)). The front is a trench
-of the divergence $\delta = u_x + v_y = -a\,\mathrm{sech}^2(d/w)$, which the
-stream also leaves unchanged (Fig.~\ref{fig:eddystream}, shading).
-
-\subsection{The Double Gyre}
-\label{sec:gyre}
-
-The double gyre is two counter-rotating gyres that share a boundary, the
-separatrix, across which water does not mix. We use the steady form of
-\cite{9}, shifted to center it on the origin, with $A = 0.1$~m$^2$/s,
-$x_f = x + 1$, and $y_f = y + \tfrac{1}{2}$,
-\begin{equation}
-    u = -\pi A \sin\pi x_f \cos\pi y_f, \quad
-    v = \pi A \cos\pi x_f \sin\pi y_f .
-    \label{eq:gyre}
-\end{equation}
-The separatrix is $x = 0$ and joins two flow saddles at $y = \pm\tfrac{1}{2}$.
-It is a trench of the smaller eigenvalue $s_1$ of the strain tensor
-$\mathbf{S} = \tfrac{1}{2}(\mathbf{J} + \mathbf{J}^\top)$, whose trenches mark
-the lines of strongest instantaneous compression \cite{13}, \cite{14}. For
-(\ref{eq:gyre}), $s_1 = -\pi^2 A\,|\cos\pi x_f \cos\pi y_f|$. The compression runs across the
-separatrix for $y > 0$ and along it for $y < 0$, so the upper half attracts
-nearby water and the lower half repels it. The trench has
-one interruption. On the line $y = 0$ the strain vanishes and the two strain
-eigenvalues meet, so $s_1$ rises to a crease at zero. At the origin the
-trench climbs over this crease, and there is no minimum across the separatrix
-at that one point.
-
-Fig.~\ref{fig:s1} compares $s_1$ from two polynomial fits to the readings of
-one cluster, a quadratic fit from six robots and a cubic fit from ten. When a
-cluster of radius 0.15~m is placed at every point and $s_1$ is read at its centroid, both fits
-reproduce the field, with an rms error of 0.027~s$^{-1}$ for the quadratic fit
-and 0.0015~s$^{-1}$ for the cubic fit. The difference appears in what
-one cluster sees around itself. On the trench, the quadratic fit returns an
-$s_1$ that slopes along the separatrix and is nearly flat across it, while the
-cubic fit recovers the trench. 
+\subsection{Insufficiency of Quadratic Fits}
+\label{sec:quadratic}
 
 \begin{proposition}
-\label{prop:concave}
-The $s_1$ of a quadratic fit is a concave function of position, so it has no
-trench.
+\label{prop:convex}
+In a quadratic flow, $|\omega|$, $-\delta$, and $-s_1$ are convex functions of
+position. None of them has a peak or a ridge.
 \end{proposition}
 \begin{IEEEproof}
-The Jacobian of a quadratic field is affine in $\mathbf{p}$, and so is
-$\mathbf{S}(\mathbf{p})$. The smaller eigenvalue is
-$s_1(\mathbf{p}) = \min_{\|\mathbf{w}\| = 1}
-\mathbf{w}^\top\mathbf{S}(\mathbf{p})\mathbf{w}$, a minimum of affine
-functions, which is concave. A concave function has no strict local minimum
-along any line, and a trench is a strict local minimum along the line across it.
+The first derivatives of a quadratic flow are affine in $\mathbf{p}$. Then
+$-\delta$ is affine and $|\omega|$ is the magnitude of an affine function, so
+both are convex. Also,
+$-s_1(\mathbf{p}) = \max_{\|\mathbf{w}\|=1} -\mathbf{w}^\top\mathbf{S}(\mathbf{p})\mathbf{w}$
+is a maximum of affine functions, which is convex. A convex function has no
+strict local maximum along any line, while a peak or a ridge is a strict local
+maximum along the line across it.
 \end{IEEEproof}
 
-The vorticity and divergence of a quadratic fit are affine, so they have no
-peak or trench either. A six-robot cluster can follow the slope of these
-quantities, but one set of measurements does not tell it how far away the feature is.
+
+This holds for any number of robots, any formation, and any noise. In Fig.~\ref{fig:sees}, beside an eddy or a front, the quadratic fit
+rises in the correct direction without end, while the
+cubic fit bends over and contains the feature. The curvature that bends it is a third
+derivative of the flow, so the cubic is the lowest order that can contain it.
 
 \begin{figure}[!t]
     \centering
-    \includegraphics[width=\columnwidth]{figures/double_gyre_s1.pdf}
-    \caption{The strain eigenvalue $s_1$ of the double gyre over the footprint
-    of one cluster on the separatrix (dashed), true and from a single fit, with
-    contours and robot positions (dots). The contours of the quadratic fit are
-    nearly straight, so it shows no trench. The contours of the cubic fit bend around
-    the trench as the true ones do. Both formations have the same radius.}
-    \label{fig:s1}
+    \includegraphics[width=\columnwidth]{figures/what_each_fit_sees.pdf}
+    \caption{What one cluster (dots) sees around itself. Top: the vorticity from beside
+    an eddy, whose center is the cross. Bottom: the convergence from beside a front (dashed). The
+    quadratic fit gives a direction (arrow) but contains no peak and no ridge. The
+    cubic fit gives the location (ring).}
+    \label{fig:sees}
 \end{figure}
 
-\section{Controllers}
-\label{sec:controllers}
+\section{Cubic Estimation and Feature Localization}
+\label{sec:ten}
 
-\subsection{Three-Layer Architecture}
-\label{sec:arch}
-
-The cluster runs the three-layer cluster space architecture of prior work
-\cite{5,23} (Fig.~\ref{fig:architecture}). The adaptive navigation layer turns
-the robots' velocity measurements into a commanded centroid velocity
-$\dot{\mathbf{p}}_c$. The cluster controller treats the formation as one
-articulated mechanism, holds its shape, and maps the cluster command to robot
-velocities through the inverse Jacobian of the cluster kinematics. The robot
-controller drives each robot at its commanded velocity. This paper fills two
-blocks of the first layer: feature estimation runs the cubic fit, and the
-navigation controller runs one of the three primitives below.
-
-\begin{figure}[!t]
-    \centering
-    \includegraphics[width=0.75\columnwidth]{figures/control_architecture.png}
-    \caption{Three-layer control architecture: adaptive navigation (left),
-    cluster controller (center), and robot controller (right).}
-    \label{fig:architecture}
-\end{figure}
-
-\subsection{Cubic Fit from Ten Robots}
+\subsection{Cubic Polynomial Estimation and Minimal Cluster Size}
 \label{sec:fit}
 
 Let $x$ and $y$ be measured from the centroid $\mathbf{p}_c$, the mean of the
@@ -276,37 +227,38 @@ quantities computed from it.
 
 \begin{proposition}[Minimality]
 \label{prop:min}
-Ten robots are the fewest that determine a general cubic vector field from one
-set of simultaneous velocity measurements. Ten suffice exactly when they do not all lie on a
-common curve of degree three or less.
+With nine or fewer robots, one set of simultaneous readings never determines the
+second derivatives of $\omega$ or of $\delta$ in a general cubic flow. Ten robots
+determine the whole flow exactly when they do not all lie on a common curve of
+degree three or less.
 \end{proposition}
 \begin{IEEEproof}
-A cubic polynomial in two variables has ten coefficients. With $n \le 9$
-robots, the conditions $q(\mathbf{p}_i) = 0$ are at most nine linear equations
-in ten unknowns, so some nonzero cubic $q$ vanishes at every robot. For any
-constant vector $\mathbf{c} \neq \mathbf{0}$, the fields $\mathbf{v}$ and
-$\mathbf{v} + q\,\mathbf{c}$ give the same readings, so the robots cannot tell
-them apart. With ten robots $\boldsymbol{\Phi}$ is square, and it is singular
-exactly when such a $q$ exists, which places all ten robots on the curve
-$q = 0$.
+A cubic polynomial has ten coefficients, so with nine or fewer robots some nonzero
+cubic $q$ vanishes at every robot. If its degree is below three, multiply it by a
+power of $x$ to make the degree three. Adding $q\,\mathbf{c}$ to the
+flow, for a constant vector $\mathbf{c}$, changes no reading, but it changes $\omega$ by
+$c_y q_x - c_x q_y$ and $\delta$ by $c_x q_x + c_y q_y$. The third derivatives of
+$q$ are not all zero, so for $\mathbf{c}$ along one of the axes the second derivatives of $\omega$ change, and
+likewise for $\delta$. With ten robots $\boldsymbol{\Phi}$ is square, and it is
+singular exactly when such a $q$ exists.
 \end{IEEEproof}
 
-The count is a standard property of polynomial interpolation \cite{21}. Its consequence
-here is the size of the cluster. It assumes nothing about the flow. If the flow
-were known to be divergence free, 14 coefficients would remain of the 20 and
-seven robots could be enough, but a convergence front is not divergence free.
+Ten robots are needed when nothing is known about the flow in advance. By the same count, a quadratic
+polynomial has six coefficients and its fit needs six robots.
 
-Ten robots on one ring fail this condition, and so do nine around a center
-robot. On a ring, a cubic
-reduces to a trigonometric polynomial of degree three, which has only seven
-coefficients, so robots beyond the seventh on one ring add no new equations. We
-therefore place seven robots on an outer ring and three inside it
+\subsection{Unisolvent Formation Geometry}
+\label{sec:formation}
+
+Ten robots on one ring lie on a common curve, and so do nine around a center
+robot. On a ring, a cubic reduces to a trigonometric polynomial of degree three,
+which has seven coefficients, so robots beyond the seventh add no new
+equations. We therefore place seven robots on an outer ring and three inside it
 (Fig.~\ref{fig:formation}).
 
 \begin{proposition}[Heptagon and triangle]
 \label{prop:formation}
-Seven distinct robots on a circle and three robots off the circle that are not
-collinear determine the cubic fit, whatever the rotation of the three.
+Seven distinct robots on a circle and three non-collinear robots off it
+determine the cubic fit, whatever the rotation of the three.
 \end{proposition}
 \begin{IEEEproof}
 Suppose a cubic $q$ vanishes at all ten robots. On the circle, $q$ is a
@@ -317,424 +269,467 @@ the circle, so $\ell$ vanishes at three points that are not collinear, which
 forces $\ell = 0$ and $q = 0$.
 \end{IEEEproof}
 
-This formation is a case of a classical construction on concentric circles,
-which for a cubic places seven points on one circle and three on another
-\cite{21}. The rotation of the triangle is therefore free, and we choose it to
-keep the robots apart. The triangle has half the heptagon's radius $\rho$ and is
-turned by $\pi/21$ from it, which leaves $0.51\rho$ between the closest robots.
-With lengths in units of $\rho$, the condition number of $\boldsymbol{\Phi}$ is
-49 at every rotation of the triangle. Other formations also work: two pentagons
-of radii $\rho$ and $0.6\rho$ have 44 when one is turned by $36^\circ$ but 136
-when they are aligned.
+This is a case of a classical construction on concentric circles \cite{23}, where a set of
+points that determines a polynomial is called unisolvent. Since the
+rotation of the triangle is free, we choose it to keep the robots apart. The
+triangle has half the heptagon's radius $\rho$ and is turned by $\pi/21$ from it,
+which leaves $0.51\rho$ between the closest robots. 
+
+An eddy alone needs only the average curvature, which nine robots can give in a hexagon around an aligned triangle.
+We use ten so that one formation serves both features.
 
 \begin{figure}[!t]
     \centering
-    \includegraphics[width=0.6\columnwidth]{figures/cluster_variables.pdf}
-    \caption{Ten-robot formation and its cluster variables. Seven robots
-    (circles) form a heptagon of radius $\rho$ around a rotated triangle
-    (squares). Solid lines join the robots into two triples, with sides $p_i$
-    and $q_i$ and angle $\beta_i$, and two pairs of length $L_i$. Dashed lines
-    join the subcluster centers (diamonds). Headings $\theta_i$ are from the
-    $x$ axis (dotted). The cluster center $(x_c, y_c)$ is $0.08\rho$ from
-    $\mathbf{p}_c$.}
+    \includegraphics[width=0.38\columnwidth]{figures/formation.pdf}
+    \caption{The ten-robot formation, a heptagon of radius $\rho$ around a triangle
+    of radius $\rho/2$.}
     \label{fig:formation}
 \end{figure}
 
-\subsection{The $s_1$ Controller}
-\label{sec:s1}
+\subsection{Feature Localization}
+\label{sec:locate}
 
-All three controllers have the same form. The fit gives an error
-$\mathbf{e}$, the vector from the centroid to the feature, and the cluster
-moves to reduce it with a gain $k > 0$. The length of the error comes from the
-slope $g$ and the curvature $\lambda$ of a fitted quantity along one direction,
+Let $\hat{m}$, $\mathbf{g}$, and $\mathbf{H}$ be the fitted value of $m$ at the centroid with its gradient and
+its Hessian. The downward curvature of $\ln\hat{m}$ is the matrix
 \begin{equation}
-    \eta(g, \lambda) = \frac{\rho\, g}{\max(\rho|\lambda|,\, |g|)} ,
-    \label{eq:distance}
+    \mathbf{A} = \frac{\mathbf{g}\mathbf{g}^\top}{\hat{m}^2} - \frac{\mathbf{H}}{\hat{m}} .
+    \label{eq:curvature}
 \end{equation}
-which is the Newton step $g/|\lambda|$ limited to the formation radius $\rho$,
-since the fit is an extrapolation outside the footprint. This is a local
-estimate. Near the feature it approaches the true distance, up to the
-truncation error of the fit, and farther away it is only a step of at most $\rho$ toward the feature. The curvature passes through zero on the way, at
-$r = \sigma$ for the vorticity of (\ref{eq:eddy}) and at
-$\tanh^2(d/w) = \tfrac{1}{3}$ for the divergence of (\ref{eq:front}). The step
-$g/|\lambda|$ is undefined there, while (\ref{eq:distance}) returns a step of length $\rho$. When
-the slope vanishes as well, we set $\eta = 0$.
-
-The first controller follows a trench of $s_1$. Let
-$\mathbf{g} = \nabla\hat{s}_1$ and $\mathbf{H} = \nabla^2\hat{s}_1$ at the
-centroid. The tangent $\mathbf{t}$ is the eigenvector of $\hat{\mathbf{S}}$
-along which $\hat{s}_1$ changes faster, and $\mathbf{n}$ is the other
-eigenvector. On the double gyre this rule picks the separatrix direction only where
-$|x| + |y| < \tfrac{1}{2}$~m, which contains every start used here. The sign of $\mathbf{t}$ agrees with the fitted flow on the first
-cycle and with the previous $\mathbf{t}$ after that. The error and the command
-are
+The unit vector $\mathbf{n}$ points from the centroid toward the feature. For an eddy it is
+the uphill direction $\mathbf{g}/\|\mathbf{g}\|$, and the curvature $q = \tfrac{1}{2}\mathrm{tr}\,\mathbf{A}$ is
+averaged over the two directions. For a front it is the eigenvector of $\mathbf{A}$ whose
+eigenvalue is largest in magnitude, pointed uphill, since the convergence changes fastest across the front, and
+$q = \mathbf{n}^\top\mathbf{A}\mathbf{n}$. The distance to the feature and its location are then
 \begin{equation}
-    \begin{aligned}
-    \mathbf{e} &= -\eta(\mathbf{n}\cdot\mathbf{g},\,
-    \mathbf{n}^\top\mathbf{H}\mathbf{n})\,\mathbf{n}, \\
-    \dot{\mathbf{p}}_c &= k\,\mathbf{e}
-    + (\mathbf{n}\cdot\hat{\mathbf{v}}_e)\,\mathbf{n} + v_r\,\mathbf{t},
-    \end{aligned}
-    \label{eq:s1}
+    \eta = \frac{\mathbf{n}\cdot\mathbf{g}}{\hat{m}\,|q|}, \qquad
+    \hat{\mathbf{p}}_f = \mathbf{p}_c + \eta\,\mathbf{n} ,
+    \label{eq:locate}
 \end{equation}
-where $\hat{\mathbf{v}}_e = \hat{\mathbf{v}}(\mathbf{p}_c + \mathbf{e})$ is the
-fitted flow at the feature and $v_r$ is the ride speed. The first term closes
-on the trench and the last rides along it. The middle term is zero on the
-separatrix of the double gyre, which stands still, and it carries the cluster
-with the trench when the observer rotates.
+which is a Newton step to the top of $\ln\hat{m}$. Newton steps have been used for source seeking with a
+fitted Hessian \cite{17} and for extremum seeking, where they remove the unknown
+curvature from the rate of convergence \cite{24}. Here the length of the step is also a measurement of distance. The curvature $q$ is positive on both features, and the
+magnitude keeps the step pointed uphill when noise makes $q$ negative. When $\hat{m} \le 0$ the feature is out of reach
+of the fit, and we set $\eta = \infty$.
 
-Two places need their own rule. The first is a point where the strain vanishes,
-such as the origin of the double gyre. The strain eigenvectors are undefined
-there, and close to it a small error in the fit turns them, so that the steep
-slope along the trench appears as a slope across it. In a divergence-free flow
-$s_1$ is zero there, so to first order this point is
-$|\hat{s}_1|/\|\mathbf{g}\|$ away. When that distance is below $\rho/3$ the
-cluster sets $\mathbf{e} = \mathbf{0}$ and coasts along $\mathbf{t}$, whose sign
-carries over from the previous cycle. The second is the lowest point of the
-trench, which in the double gyre is a flow saddle. When $\mathbf{H}$ is positive definite and
-$\|\mathbf{H}^{-1}\mathbf{g}\| < \rho$, that point is inside the footprint, and
-the cluster holds it with $\mathbf{e} = -\mathbf{H}^{-1}\mathbf{g}$ and
-$\dot{\mathbf{p}}_c = k\,\mathbf{e} + \hat{\mathbf{v}}_e$.
+The logarithm makes the step accurate away from the feature. With exact derivatives, (\ref{eq:locate}) gives
+$\eta = r$ at every distance from the eddy, because $\ln|\omega|$ is a parabola everywhere. At the front it gives
+$\eta = \tfrac{w}{2}\sinh(2d/w)$, which is 9\% too long at $d = L/2$. A Newton step on $m$ itself would be twice
+too long at $r = \sigma$ and would have no limit at $r = \sqrt{2}\,\sigma$, where the average curvature of the vorticity changes sign.
 
-The strain eigenvalues and the trench do not depend on the rotation of the
-observer \cite{13}, but the command in (\ref{eq:s1}) does. It keeps the part of
-the observer's motion across the trench and replaces the part along it with
-$v_r$. For an observer rotating about the origin, the part along the separatrix
-is zero on the separatrix itself, but not on the way to it. 
-
-\subsection{The Eddy Controller}
-\label{sec:eddy_control}
-
-The eddy center is a peak of vorticity, or a minimum if the eddy turns
-clockwise. Let $\mathbf{g} = \nabla\hat{\omega}$ and let
-$(\lambda_j, \mathbf{w}_j)$ be the eigenpairs of $\nabla^2\hat{\omega}$, whose
-entries are third derivatives of the flow. The error and the command are
+Fig.~\ref{fig:distance} shows the estimate from the fit. At a formation radius of 0.45~m, the
+estimate for the eddy is $0.45L$ at $0.5L$, $1.01L$ at $L$, and $1.61L$ at $1.5L$ without noise. The estimate for the front is
+$0.45L$ at $0.5L$ and $1.20L$ at $L$. The noise sets the useful range. If each
+velocity component has independent noise of standard deviation $\sigma_v$, a second
+derivative of $\hat\omega$ or $\hat\delta$ has a standard deviation of
+$15\,\sigma_v/\rho^3$, against $2.4\,\sigma_v/\rho^2$ for a first derivative. Relative to the curvature
+$m_0/L^2$ of the feature, the noise in the second derivative is
 \begin{equation}
-    \mathbf{e} = \mathrm{sgn}(\hat{\omega})\sum_{j=1}^{2}
-    \eta(\mathbf{w}_j\cdot\mathbf{g},\, \lambda_j)\,\mathbf{w}_j, \qquad
-    \dot{\mathbf{p}}_c = k\,\mathbf{e} + \hat{\mathbf{v}}_e ,
-    \label{eq:eddy_control}
+    15\,\frac{\sigma_v}{m_0 L}\Bigl(\frac{L}{\rho}\Bigr)^{3} .
+    \label{eq:noise}
 \end{equation}
-where $\mathbf{e}$ is again shortened to at most $\rho$. Near the center the error is the Newton step to the peak. Farther out, where
-the vorticity is not yet dome shaped, the absolute values keep the step
-pointed uphill. The second term is the fitted flow at the estimated center.
-The eddy's own swirl is zero at its center, so this term estimates the current
-that carries the eddy, and the cluster drifts with it. With $k\,\mathbf{e}$ alone, even ideal
-robots would trail the eddy by $\|\mathbf{U}\|/k$.
+A cluster should be small compared with the feature it follows and large compared with the
+noise \cite{2}, and the cube makes this tradeoff steep.
 
-\subsection{The Front Controller}
-\label{sec:front_control}
-
-The front is a trench of divergence. Let $\mathbf{g} = \nabla\hat{\delta}$, and
-let $\mathbf{n}$ be the eigenvector of $\nabla^2\hat{\delta}$ whose eigenvalue
-$\lambda_n$ is larger in magnitude. The divergence changes fastest across the
-front, so $\mathbf{n}$ is its normal, and $\mathbf{t}$ is the perpendicular
-direction, signed to agree with the fitted flow. The error and the command are
-\begin{equation}
-    \mathbf{e} = -\eta(\mathbf{n}\cdot\mathbf{g},\, \lambda_n)\,\mathbf{n},
-    \qquad
-    \dot{\mathbf{p}}_c = k\,\mathbf{e} + \hat{\mathbf{v}}_e
-    + v_r\,\mathbf{t} .
-    \label{eq:front_control}
-\end{equation}
-The cluster detects a front when the flow converges ($\hat{\delta} < 0$), the
-divergence has a trench ($\lambda_n > 0$), and the trench is inside the
-footprint ($|\mathbf{n}\cdot\mathbf{g}| < \rho\lambda_n$). The ride speed $v_r$ is zero in any cycle that fails a test. Where the
-curvature across a straight front passes through zero, $\mathbf{n}$ can point far
-from the normal, but the correction never climbs the divergence, since
-$\mathbf{e}\cdot\mathbf{g} \le 0$ for any $\mathbf{n}$.
-
-\begin{proposition}[Invariance to strength]
-\label{prop:strength}
-Without noise, scaling the strength of the eddy in (\ref{eq:eddy}) or the front
-in (\ref{eq:front}) by any $\alpha > 0$ does not change the error $\mathbf{e}$ that
-its controller computes at a given position.
-\end{proposition}
-\begin{IEEEproof}
-The fit is linear in the readings and the stream is uniform, so $\mathbf{g}$ and
-the second derivatives of $\hat{\omega}$ or $\hat{\delta}$ scale by $\alpha$. The
-eigenvectors do not change, the eigenvalues scale by $\alpha$, and
-$\eta(\alpha g, \alpha\lambda) = \eta(g, \lambda)$ by (\ref{eq:distance}).
-\end{IEEEproof}
-
-The path can still change with the strength, through $\hat{\mathbf{v}}_e$ and the
-robot model.
-
-\section{Test Plan and Results}
-\label{sec:results}
-
-\begin{figure*}[!t]
+\begin{figure}[!t]
     \centering
-    \includegraphics[width=0.72\textwidth]{figures/results.pdf}
-    \caption{Centroid paths of every noise-free run, from the starts (dots). (a) The $s_1$
-    controller, one color per start, with the paths returned to the fixed
-    frame. The paths close on the separatrix (dashed), ride it down, and end on
-    the lower flow saddle (cross). (b) The eddy controller and (c) the front controller, drawn
-    relative to the drifting stream, where the eddy center (cross) and the
-    front (dashed) stand still.}
-    \label{fig:results}
-\end{figure*}
+    \includegraphics[width=\columnwidth]{figures/distance.pdf}
+    \caption{Estimated distance to the feature against the true distance, for a cluster of radius 0.45~m.
+    With exact derivatives, the step on $\ln m$ is exact at the eddy and close at the front, while the step on
+    $m$ is not. The solid curve is the median over headings, and the band holds the middle
+68\% of single fits with noise.}
+    \label{fig:distance}
+\end{figure}
 
-\subsection{Test Plan}
-\label{sec:plan}
-
-Each controller is tested in simulation on the field it was built for. The
-robots measure the flow but are not carried by it.
-Each robot follows the model identified on hardware in \cite{5}, with command
-gain 0.86, input delay 0.055~s, time constant 0.02~s, dead zone 0.025~m/s, and
-speed limit 0.3~m/s, at a control rate of 10~Hz. The gains are $k = 1$~s$^{-1}$ and $v_r = 0.05$~m/s. The
-formation radius is 0.15~m on the double gyre and 0.30~m on the other two
-fields. The eddy has $\omega_0 = 0.4$~s$^{-1}$ and $\sigma = 0.4$~m in a stream
-of 0.10~m/s, and the front has $a = 0.2$~s$^{-1}$ and $w = 0.4$~m in a stream of
-0.12~m/s at $60^\circ$ to the front. The peak swirl is 0.072~m/s, and the front has
-$aw = 0.08$~m/s against 0.104~m/s of stream across it, so neither flow has a
-critical point. The double gyre is evaluated past $|y| = \tfrac{1}{2}$, where a
-cluster that holds a saddle has some of its robots. Every run lasts 60~s, starts at a random heading, and has no noise.
-The $s_1$ controller runs ten times from each of the seven starts in Fig.~\ref{fig:results}(a), each time
-under an observer that rotates at a random rate of up to 0.18~rad/s in either
-direction. The eddy and front controllers each run 100 times from random starts
-within 0.8~m of the feature, under a fixed observer.
-
-The $s_1$ controller runs in rotating frames because the trench does not depend
-on the rotation of the observer, and its paths are returned to the fixed frame.
-An $s_1$ run succeeds when the centroid holds the downstream saddle. An eddy run succeeds when the
-centroid reaches the drifting center and stays with it. A front run succeeds
-when the centroid reaches the front and rides along it. The
-tolerance on the error, the distance from the centroid to the feature, is 0.06~m
-over the last 2~s for $s_1$ and 0.05~m over the last 10~s for the other two. A run
-has settled once its error stays within the tolerance.
-
-Four further studies test the limits of these runs. The first adds zero-mean Gaussian
-noise to both components of every velocity reading. The 270 runs are also repeated at 2~mm/s of noise. The
-second repeats the runs with six-robot controllers
-that use a quadratic fit in a formation of the same radius. For $s_1$ this is
-the six-robot tracker \todo{cite the second-order paper} with its own gains, which
-ride at 0.091~m/s. For the eddy and the front it is (\ref{eq:eddy_control}) and
-(\ref{eq:front_control}) with a curvature fixed in advance, since a quadratic fit
-cannot measure it, and with the most compressive strain direction as the front
-normal. The third starts the $s_1$
-controller from the same points under observers that rotate at different rates.
-Each noise level has 21 runs per controller, and the observer study has six
-rates up to 0.18~rad/s.
-
-The fourth study uses the time-periodic double gyre of \cite{9}, with a period of
-10~s and amplitude $\epsilon$, whose separatrix swings from side to side. Each
-controller ran 300 noise-free trials at each amplitude from S1 to S3, the starts
-that must cross the crest at $y = 0$, with a formation radius of 0.075~m, a gain
-of 3~s$^{-1}$, and a correction limit of 0.12~m/s. Both $s_1$ trackers ride at
-0.091~m/s.
-
-\subsection{Results}
-
-Every noise-free run succeeded (Table~\ref{tab:results}, Fig.~\ref{fig:results}). The
-eddy and front clusters settle 0.017 and 0.018~m from their features. Most
-of this offset comes from the command gain of 0.86, which alone leaves an error of
-$0.14/(0.86\,k)$ times the stream speed. That is 0.016~m for the eddy and, with the
-stream across it, 0.017~m for the front.
+Table~\ref{tab:fits} compares the three fits. A linear fit locates a zero of the flow, and a cubic fit
+locates a peak or a ridge of one of its derivatives.
 
 \begin{table}[!t]
     \centering
-    \caption{Results. Median (interquartile range; maximum) of the successful runs.}
-    \label{tab:results}
+    \caption{What Each Fit of a Vector Field Provides}
+    \label{tab:fits}
     \footnotesize
-    \setlength{\tabcolsep}{3pt}
-    \begin{tabular}{llll}
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{lccc}
     \hline
-    & \textbf{Success} & \textbf{Settling time (s)} & \textbf{RMS error, last 10 s (m)} \\
+    & \textbf{Linear} \cite{20} & \textbf{Quadratic} \cite{21} & \textbf{Cubic} \\
     \hline
-    \multicolumn{4}{l}{\textit{No noise}} \\
-    $s_1$ & 70/70 & 9.2 (5.0--16.2; 17.7) & 0.010 (0.007--0.013; 0.024) \\
-    Eddy & 100/100 & 3.1 (2.5--3.6; 4.6) & 0.017 (0.017--0.017; 0.017) \\
-    Front & 100/100 & 2.4 (1.6--3.1; 4.8) & 0.018 (0.018--0.019; 0.020) \\
-    \hline
-    \multicolumn{4}{l}{\textit{Noise of 2~mm/s on every reading}} \\
-    $s_1$ & 51/70 & 7.6 (4.2--14.5; 57.3) & 0.017 (0.015--0.019; 0.035) \\
-    Eddy & 92/100 & 3.6 (2.7--9.3; 49.7) & 0.019 (0.017--0.021; 0.026) \\
-    Front & 100/100 & 4.0 (2.4--5.1; 8.8) & 0.018 (0.016--0.021; 0.029) \\
+    Fewest robots & 3 & 6 & 10 \\
+    Feature & Critical point & Eddy, front & Eddy, front \\
+        Direction, attraction & Yes & Yes & Yes \\
+    Distance, orbit & Yes & If given $L$ & Yes \\
     \hline
     \end{tabular}
 \end{table}
 
-The 40 $s_1$ clusters from S1 to S4 crossed the origin with at most 0.018~m of
-sideways motion. At radii up to 0.15~m, crossing did not depend on the formation or on a perturbation.
-Rigid formations that follow every command exactly crossed in all 240 runs, with
-three triangle rotations at a radius of 0.15~m, one at 0.10~m, and two rotated
-pentagons, including runs placed symmetrically on the separatrix. At a radius of 0.20~m, the 12 runs that started 0.15~m from
-the upstream saddle held that saddle instead.
+\section{Adaptive Navigation Control}
+\label{sec:control}
 
-All three controllers tolerate noise up to a point. At 2~mm/s
-the front controller succeeded in all 100 runs, the eddy controller in 92, and
-the $s_1$ controller in 51 of 70. The eddy
-failures were outside the tolerance by at most 0.015~m, for no more than 0.6~s of the last 10~s.
-Of the 19 $s_1$ failures, 16 reached the downstream saddle and later left it, so
-this count depends on the 60~s length of the runs. At 5~mm/s the eddy controller
-succeeded in 1 of 21 runs and the front controller in 19.
+\subsection{Cluster-Space Control Architecture}
+\label{sec:arch}
 
-The cubic fit does not make the controllers more tolerant of noise overall. The
-quadratic controllers did as well or better on $s_1$ and the eddy at every
-noise level. They did worse on the front, with 17 and 5 successes against 19 and
-14 at 5 and 10~mm/s. The measured
-curvature removes the tuning (Proposition~\ref{prop:strength}). Without noise, when the eddy or the front
-is weakened to a quarter of its strength, the cubic controllers settle in the
-same 3.1 and 2.4~s. The quadratic controllers tuned at full strength still hold
-the feature, but at median distances of 0.076 and 0.066~m, so all 42 runs miss the
-0.05~m tolerance. Tuned to the weak feature instead, they succeed at every
-strength without noise and settle closer at full strength, at 0.005 and 0.009~m.
-At 2~mm/s and full strength, however, they succeed in 18 and 19 of 21 runs, against
-all 21 for the cubic controllers from the same starts. The quadratic
-fit is therefore sufficient when the weakest feature is known in advance and the
-noise is low.
+The cluster runs the three-layer cluster space architecture of prior work
+\cite{20,25} (Fig.~\ref{fig:architecture}). The adaptive navigation layer turns the
+readings into a commanded centroid velocity $\dot{\mathbf{p}}_c$, which depends only on the current readings and
+robot positions. Nothing is averaged or stored between cycles. The cluster controller holds the heading, the lengths, and the angles of the formation
+at constant values, and it maps the command to robot velocities through the
+inverse Jacobian $J^{-1}$ of the cluster kinematics. The robot controller drives each robot at its
+commanded velocity. Commands are velocities over the ground, and a vehicle that is
+carried by the water would subtract the flow that it measures.
 
-Observers agree on the feature and nearly agree on the path. With ideal robots,
-the path under a rotating observer stays within 0.021~m of the path under a
-fixed one and ends within 0.001~m of the same point. With the hardware model the ends differ by up to 0.026~m,
-because the dead zone stops the cluster about 0.025~m short of the saddle when the observer
-is fixed.
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/architecture.pdf}
+    \caption{Control architecture. The adaptive navigation layer is the contribution of this paper. The cluster controller keeps the formation at a fixed size and shape.}
+    \label{fig:architecture}
+\end{figure}
 
-In the time-periodic gyre the trackers reach the saddle more often than they keep
-the separatrix. For $\epsilon = 0.05$, 0.10, and 0.15, the $s_1$
-controller reached the downstream saddle in 100, 95, and 62\% of trials, but in
-only 34, 21, and 2\% did it keep the instantaneous separatrix between its robots
-once it was there. The six-robot $s_1$ tracker reached the saddle in 100, 95, and
-70\% and kept the separatrix in 12, 10, and 6\%. A six-robot tracker of the trench
-of $\det\mathbf{J}$ \todo{cite the second-order paper} did both in 100, 95, and
-76\%.
+\subsection{Attraction, Orbit, and Standoff Control}
+\label{sec:law}
+
+Let $d^* \ge 0$ be the distance at which the cluster should stay from the feature, and let
+$\mathrm{sat}_\rho(z)$ limit $z$ to $\pm\rho$. The command is
+\begin{equation}
+    \dot{\mathbf{p}}_c = k\,\mathrm{sat}_\rho(\eta - d^*)\,\mathbf{n}
+    + \hat{\mathbf{v}}\bigl(\mathbf{p}_c + \min(\eta, \rho)\,\mathbf{n}\bigr) + v_t\,\mathbf{t} .
+    \label{eq:law}
+\end{equation}
+The first term closes the distance to $d^*$ at the gain $k$. We limit the correction and not the estimate $\eta$, so a cluster that is far from the feature always moves toward it. The second term is the fitted flow at the feature, evaluated no farther than
+$\rho$ from the centroid because the fit is an extrapolation outside the footprint. The eddy's own swirl is zero at its center and
+the front's own inflow is zero on its line, so
+this term is the current that carries the feature, and the cluster drifts with it. The last term moves the cluster at the speed
+$v_t$ along $\mathbf{t} \perp \mathbf{n}$. The law gives three primitives.
+\begin{itemize}
+    \item \emph{Attraction}: $d^* = 0$, which brings the centroid onto the feature. On a front the cluster also rides along it.
+    \item \emph{Orbit}: $d^* > 0$ at an eddy, with $\mathbf{t}$ turned $-90^\circ$ from $\mathbf{n}$. This is the orbital law for a critical point \cite{20} with the current added.
+    \item \emph{Standoff}: $d^* > 0$ at a front. The cluster stays on its own side and moves parallel to the front.
+\end{itemize}
+At a front, $\mathbf{t}$ is the direction that agrees with the fitted flow, and the last term is on when
+$\eta < \rho$. Neither the strength of the feature nor its width appears in (\ref{eq:law}).
+
+A quadratic fit can use the same law if it is given a width $L_a$, by
+setting $q = 1/L_a^2$ from (\ref{eq:width}). Its Hessian of $\hat\delta$ is zero, so for a front $\mathbf{n}$ is the direction of strongest
+compression. Its distance is then $(L_a/L)^2$ times the correct one. For attraction, a wrong width acts only as a wrong gain, since the
+distance is still zero at the feature. For an orbit it is a wrong radius. The cluster settles where $(L_a/L)^2 r = d^*$, which is at four times the
+commanded distance if $L_a$ is half the true width, and at a quarter of it if $L_a$ is twice the true width.
+
+\subsection{Convergence Analysis}
+\label{sec:convergence}
+
+\begin{proposition}[Convergence]
+\label{prop:converge}
+Let the flow and the derivatives in (\ref{eq:locate}) and (\ref{eq:law}) be exact, and let the cluster follow its
+command exactly. From any start other than the center itself, the distance of the centroid from the center of the eddy
+in (\ref{eq:eddy}) converges to $d^*$ for any $k > 0$. From any start, the centroid converges to the front in (\ref{eq:front}) with $d^* = 0$ for
+any $k \ge a$. Close to the commanded distance the error decays at the rate $k$.
+\end{proposition}
+\begin{IEEEproof}
+Work in the frame of the stream. For the eddy, $\eta = r$ and
+$\mathbf{n}$ points at the center, so the second term of (\ref{eq:law}) is evaluated on the
+line through $\mathbf{p}_c$ and the center. The swirl there is perpendicular to that line, as is $\mathbf{t}$, and
+neither changes $r$. Then $\dot{r} = -k\,\mathrm{sat}_\rho(r - d^*)$, which always has the sign that reduces $|r - d^*|$. For the front,
+$\mathbf{A} = (2/w^2)\,\mathrm{sech}^2(d/w)\,\mathbf{n}\mathbf{n}^\top$, so $\mathbf{n}$ is exactly normal to it.
+Take $d > 0$ and let $h = \min(\eta, \rho)$. Then
+$\dot{d} = -kh - aw\tanh\bigl((d-h)/w\bigr)$. If $h \le d$, neither term is
+positive and the first is negative. If $h > d$, the second term is at most
+$a(h - d) < ah$, so $\dot{d} < -(k-a)h \le 0$. Riding along the front does not change $d$. Close to the front $\eta$ approaches $d$, which
+gives the rate $k$.
+\end{IEEEproof}
+
+Beside a front, the front's own inflow is not zero at the estimated location unless $\eta = d$, and the cluster settles closer than
+commanded, at $0.47L$ for $d^* = 0.5L$ and at $0.83L$ for $d^* = L$ with exact derivatives and $k = 5a$. The proof covers the law and not the estimate. The truncation error of the fit does not
+move the equilibrium at the center of the eddy, because two rings centered on an
+axisymmetric swirl fit it with a gradient of exactly zero. It does
+lower the rate of attraction, to $0.87k$ for the eddy and to between $0.81k$ and $0.82k$ for the front at $\rho = 0.45$~m. 
+
+\section{Simulation Validation}
+\label{sec:results}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/attraction.pdf}
+    \caption{Attraction at 2~mm/s of measurement noise. (a), (b) Centroid paths of the 100 runs
+    of the ten-robot cluster on each feature at its nominal width, from the starts (dots),
+    drawn relative to the stream. (c), (d) Success against the true
+    width of the feature, 100 runs per point, with every cluster at the same fixed radius.}
+    \label{fig:results}
+\end{figure*}
+
+\subsection{Simulation Setup and Baselines}
+\label{sec:plan}
+
+The eddy has $\omega_0 = 0.4$~s$^{-1}$ and $\sigma = 0.4$~m in a stream of 0.10~m/s, which is
+1.4 times its peak swirl. The front has $a = 0.2$~s$^{-1}$ and $w = 0.4$~m in a stream of
+0.12~m/s at $60^\circ$ to it, so the stream crosses it at 1.3 times its peak inflow. Neither flow has a
+critical point. Each robot follows the model identified on hardware in \cite{20},
+with a command gain of 0.86, input delay of 0.055~s, time constant of 0.02~s, dead zone of
+0.025~m/s, and speed limit of 0.3~m/s, at a control rate of 10~Hz. The gain is
+$k = 1$~s$^{-1}$, and $v_t$ is 0.05~m/s along a front and 0.10~m/s in an orbit. The cluster controller corrects the
+lengths and the angles of the formation at a gain of 1~s$^{-1}$. Measurement noise is Gaussian and independent between
+robots, components, and cycles. Its nominal $\sigma_v$ of 2~mm/s is 3\% of the peak swirl.
+
+Every cluster has the same fixed radius, $\rho = 0.45$~m, on both features. We compare ten robots, which are given no width, with
+six robots, a pentagon around a center robot, which use the quadratic fit and are given a width $L_a$. Each condition has 100 runs of 60~s, with random headings and starts
+within $2\sigma$ of the eddy center or $2w$ of the front, and every cluster uses the same starts.
+An attraction run succeeds when the centroid stays within 0.05~m of the feature for the last 10~s and, on a
+front, moves along it. An orbit or standoff run succeeds when the mean distance over the last 30~s is within
+25\% of $d^*$, the criterion of \cite{20}, and an orbit must also turn in the commanded direction. We also count the orbits that stay
+within 25\% of $d^*$ throughout those 30~s.
+
+Attraction is also tested at true widths of 0.5 to 2 times nominal, with the peak swirl or inflow held fixed, at radii of 0.32, 0.40, and
+0.50~m, with position noise of 5 to 20~mm in the fit and the formation control, with command gains that differ by up to 10\%, and from distant starts.
+
+\subsection{Attraction Performance}
+\label{sec:attraction}
+
+\begin{table}[!t]
+    \centering
+    \caption{Successful Attraction Runs out of 100 at the Nominal Width}
+    \label{tab:results}
+    \footnotesize
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{lcccccc}
+    \hline
+    & \multicolumn{3}{c}{\textbf{Eddy}} & \multicolumn{3}{c}{\textbf{Front}} \\
+    $\sigma_v$ (mm/s) & 0 & 2 & 5 & 0 & 2 & 5 \\
+    \hline
+    Ten robots, no width & 100 & 100 & 95 & 100 & 100 & 99 \\
+    Six robots, $L_a = L$ & 100 & 100 & 100 & 100 & 85 & 61 \\
+    Six robots, $L_a = L/2$ & 0 & 0 & 0 & 49 & 46 & 39 \\
+    Six robots, $L_a = 2L$ & 100 & 100 & 19 & 100 & 80 & 21 \\
+    \hline
+    \end{tabular}
+\end{table}
+
+Ten robots reached and held both features in every run at 2~mm/s, without
+being given the strength, the width, or the current
+(Table~\ref{tab:results}, Fig.~\ref{fig:results}(a), (b)). The median time to
+settle was 3.1~s on the eddy and 2.9~s on the front, and the median rms error over the last 10~s was
+0.019~m on both. 
+
+When the width is known, ten robots have no advantage in reaching an eddy. Six robots given the
+right width succeeded there in every run at every noise level. On the front they fell behind,
+because the cubic part of the flow leaks into a quadratic fit and moves the front by
+up to 0.036~m, depending on the heading, while the cubic fit moves it by at most 0.007~m. At
+all four radii and 2~mm/s, ten robots succeeded on the front in every run and six robots given the right width in 80 to 94 of 100. A wrong width
+acted as the wrong gain that Section~\ref{sec:law} predicts. At half the true width the six-robot cluster trailed the eddy
+by a median of 0.057~m and never met the criterion, and at twice the true width the noise was amplified with the gain.
+
+A fixed formation covers a range of widths (Fig.~\ref{fig:results}(c), (d)). Ten robots succeeded in at least 97 of 100 runs
+from half to 1.4 times the nominal width on both features, and in 90 on the widest front. On fronts of all five widths they succeeded in 490 of 500 runs, against
+378 for six robots given the true width. The widest eddy was the exception. Ten robots held it within 0.05~m in every run without noise and in none at 2~mm/s, and six robots given the true width did so in 100 and 10. The peak swirl is held fixed, so this eddy has half the
+vorticity of the nominal one and a shallow slope near its center. The noise in the slope of one fit reads as 0.08~m of distance for ten robots and 0.09~m for six, against 0.01~m on the
+nominal eddy. A larger radius helps when the noise is high. At
+5~mm/s, ten robots held the nominal eddy in 23 runs at a radius of 0.32~m and in all 100 at 0.50~m.
+
+Position noise and unequal command gains cost no runs on either feature.
+Distant starts affected the two features differently. The front was reached in 98 of 100 runs
+from $5w$, because its own inflow leads the cluster to it. The eddy was reached in every run
+from $3\sigma$, in 41 from $4\sigma$, and in 10 from $5\sigma$. At $3\sigma$ the slope is only 1.4 times its noise.
+
+\subsection{Orbit and Standoff Performance}
+\label{sec:orbit}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/orbit.pdf}
+    \caption{Orbit and standoff at 2~mm/s of measurement noise. (a) Ten-robot orbits commanded at $0.5\sigma$ and $\sigma$ (dashed) around the eddy center
+    (cross), eight runs each, drawn relative to the stream. (b) The first 35~s of one orbit at $\sigma$ over the ground, with the
+    path of the eddy center. (c) Ten robots commanded to $0.5L$ (black dashes) beside the front, 16 runs. (d) Distance held against distance commanded, median and 5th to 95th percentile of 100 runs. The shading is
+the 25\% criterion. A wrong width gives a wrong distance.}
+    \label{fig:orbit}
+\end{figure*}
+
+\begin{table}[!t]
+    \centering
+    \caption{Orbits out of 100 With the Mean Distance Within 25\% of $d^*$ / With the Distance Within 25\% Throughout}
+    \label{tab:orbit}
+    \footnotesize
+    \setlength{\tabcolsep}{3.2pt}
+    \begin{tabular}{lcccccc}
+    \hline
+    $d^*/\sigma$ & 0.25 & 0.5 & 0.75 & 1 & 1.25 & 1.5 \\
+    \hline
+    Ten, no width & 100/0 & 100/67 & 100/100 & 100/99 & 100/66 & 100/23 \\
+    Six, $L_a = L$ & 100/0 & 100/100 & 100/100 & 100/99 & 100/4 & 17/0 \\
+    \hline
+    \end{tabular}
+\end{table}
+
+Ten robots held the mean distance in every orbit at 2~mm/s, at six distances from $0.25\sigma$ to $1.5\sigma$ (Table~\ref{tab:orbit}, Fig.~\ref{fig:orbit}).
+Commanded to $0.5\sigma$, $\sigma$, and $1.5\sigma$, they held medians of
+$0.55\sigma$, $0.96\sigma$, and $1.37\sigma$. The bias comes mostly from truncation, since the fit without noise reads $0.5\sigma$ at $0.55\sigma$ from
+the center. The smallest orbit was held at $0.30\sigma$, close to the 25\% limit. Without noise it was held at $0.31\sigma$, and 60 of 100 runs met the criterion. Noise moves the cluster in and out around the mean, with a median standard deviation of $0.03\sigma$ on the
+smallest orbit and $0.12\sigma$ on the largest. At 5~mm/s the mean was
+held in 489 of 500 orbits up to $1.25\sigma$, but only 3 of them stayed within 25\% throughout. The stream was as fast as the orbit, and the path over the ground is a row of arches (Fig.~\ref{fig:orbit}(b)).
+
+When the width is known, six robots are steadier on a small orbit and ten are more accurate on a large one (Table~\ref{tab:orbit}). A wrong width changes the radius of the orbit. Six robots given half the true width held none of 600 orbits, and six
+given twice the true width also held none. Commanded to $0.5\sigma$, they settled at $2.6\sigma$ and $0.13\sigma$, against $2\sigma$ and $0.125\sigma$ predicted in Section~\ref{sec:law}.
+
+The width of the eddy can also change while the settings stay the same. At $d^* = 0.5L$, ten robots held the mean distance in every run at 1.4 and 2 times the nominal width, and six robots given the nominal width held none at any other width.
+Six robots given the true width were steadier. At twice the nominal width they stayed within 25\% throughout in 99 runs, and ten robots in none. Narrow eddies are the limit for ten. They held 45 of 100 orbits at 0.7 times
+the nominal width, against 100 for six given the true width, and neither held any at half, where $\rho = 2.3L$.
+
+Beside the front, ten robots held $0.5L$ in 93 of 100 runs and $L$ in 97. Six robots given the true width did so in 39 and in none. The distance held at $0.5L$ ranged from $0.42L$ to $0.66L$, because the truncation error there depends on the heading.
+
+\subsection{Application to Separatrix Tracking}
+\label{sec:gyre}
+
+The same estimate applies to a separatrix, which six robots can already follow \cite{21}. The double gyre has two
+counter-rotating gyres with a separatrix between them. We use the form of \cite{7}, shifted to center it on the origin,
+with $A = 0.1$~m$^2$/s, $x_f = x + 1$, and $y_f = y + \tfrac{1}{2}$,
+\begin{equation}
+    u = -\pi A \sin\pi x_f \cos\pi y_f, \quad
+    v = \pi A \cos\pi x_f \sin\pi y_f ,
+    \label{eq:gyre}
+\end{equation}
+and its time-periodic version, in which the separatrix swings from side to side with a period of 10~s and an amplitude $\epsilon$. In the steady flow the separatrix is $x = 0$, a ridge of $m = -s_1$ with a width of $1/\pi$~m that ends in a peak at the flow saddles at $y = \pm\tfrac{1}{2}$.
+
+We adapt (\ref{eq:law}) to this ridge in three ways. The normal $\mathbf{n}$ is the
+eigenvector of $\hat{\mathbf{S}}$ along which $\hat{m}$ changes less, $\mathbf{t}$ is the other one, pointed along the flow at the centroid, and only the part of
+$\hat{\mathbf{v}}$ along $\mathbf{n}$ is used. Once a Newton step on $\hat{m}$ places the peak inside the footprint, the cluster
+holds the peak as it would an eddy. On $y = 0$ the strain vanishes and its eigenvectors are undefined, so the
+cluster coasts along $\mathbf{t}$ with $\eta = 0$ when
+$\hat{m} < \rho\|\mathbf{g}\|/3$. We compare ten robots with six that are given the
+width, both with $\rho = 0.20$~m and $k = 3$~s$^{-1}$, over 100 noise-free runs from random
+starts near the separatrix with $0.05 < y < 0.20$~m.
+
+On the steady gyre both clusters followed the separatrix and held the lower
+saddle in every run. The cubic estimate held it eight times closer, with a median rms error of 0.004~m
+against 0.033~m. At $\epsilon = 0.05$, 0.10, and 0.15, ten robots
+held the moving saddle within 0.06~m for the last 10~s of every run, and six robots did so in 69, 43, and 20 of 100. The way there improved less. The
+separatrix stayed between the robots from first contact to the saddle in 100, 84, and 52 runs
+with ten robots and in 99, 81, and 48 with six. At the two larger amplitudes every loss was within
+0.1~m of $y = 0$, where the moving gyre itself tilts the strain eigenvectors, and no order of fit corrects that. Six robots also have
+an alternative here. The separatrix is a trench of $\det\nabla\mathbf{v}$, which a quadratic fit does contain, and following it \cite{21} with nothing stored between cycles succeeded in every
+run. Unlike $s_1$, however, $\det\nabla\mathbf{v}$ changes if the observer rotates \cite{11}.
 
 \section{Limitations and Future Work}
 \label{sec:limits}
 
-This is a short study, and it leaves three things open. First, robustness needs
-more testing. Third derivatives amplify measurement noise as $\rho^{-3}$, so
-noise is a greater concern here than at lower orders,
-and a formation with exactly ten robots cannot lose one. The simulated robots are
-identical and know their positions exactly, so the formation never deforms, and
-neither position noise nor formation error is tested. The $s_1$ controller
-also holds whichever flow saddle is inside its footprint, so a start near the
-upstream saddle can end there. Second, no stability proof is given for the
-three controllers. Third, the fields are idealized: the eddy is circular, the
-front is straight, the stream is uniform, and the double gyre is steady.
+Third derivatives are sensitive to noise, and by (\ref{eq:noise}) a weak
+feature needs better sensors or a larger cluster. The formation has a fixed size, which has to be chosen for the range of widths that
+the cluster may meet. Exactly ten robots also leave
+no redundancy: the loss of one makes the fit singular.  The convergence proof assumes exact derivatives, and it does not cover the
+separatrix. The fields are idealized, and all results are simulated.
 
-The last of these matters for the $s_1$ controller, which often loses the
-separatrix of the time-periodic gyre. In every case at least 94\% of the losses are within 0.1~m of the crest, where
-the correction points the wrong way. The moving gyre tilts the strain eigenvectors
-there, by up to 3, 6, and 8$^\circ$ at 0.05~m from the crest, so part of the steep
-slope along the separatrix appears as a slope across it and pushes the cluster
-away. The
-same push appears with exact derivatives, so a higher-order fit does not
-remove it.
-
-Future work includes a) proofs of
-convergence, b) a wider analysis of noise, formation size, and starting
-position, and c) tests on measured ocean currents and on hardware.
+Ongoing and future work includes a) hardware experiments on the testbed of \cite{15}, b)
+tests in measured ocean currents, where features bend, merge, and decay, and c) clusters of
+more than ten robots that tolerate the loss of one.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-This paper extended multirobot adaptive navigation in vector fields to a
-third-order fit. Ten robots are the fewest that determine it, and a heptagon
-around a triangle supports it at any rotation of the triangle. Three error controllers follow from the one fit, for a strain trench, an eddy, and a
-convergence front. The last two can be carried by a stream that leaves no
-critical point to find. In all 270 noise-free runs on the three fields the
-cluster reached its feature, and the measured curvature
-removed the need to tune the controllers to the strength of the eddy or the
-front.
+A drifting eddy or front can leave no critical point to find, but it remains a peak or a ridge
+in the derivatives of the flow. A quadratic fit never contains it, a cubic fit can, and ten robots are the fewest that determine a cubic fit of a general flow. The third
+derivatives turn a direction into a location. With the location, one control law reaches an eddy
+center or a front, orbits the eddy, and holds a distance beside the front, from the current readings alone and without the strength or the width of
+either. When the width of an eddy is known, six robots are enough to reach it and to orbit close to its center.
+When it is not, six can still reach many eddies, but they orbit them at the wrong distance.
 
 \begin{thebibliography}{99}
 
-\bibitem{1} C. A. Kitts, R. T. McDonald, and M. A. Neumann, ``Adaptive
+\bibitem{1} E. A. D'Asaro et al., ``Ocean convergence and the dispersion of
+flotsam,'' \textit{Proc. Nat. Acad. Sci. USA}, vol. 115, no. 6,
+pp. 1162--1167, 2018.
+
+\bibitem{2} C. A. Kitts, R. T. McDonald, and M. A. Neumann, ``Adaptive
 navigation control primitives for multirobot clusters: Extrema finding,
 contour following, ridge/trench following, and saddle point station keeping,''
 \textit{IEEE Access}, vol. 6, pp. 17625--17642, 2018.
 
-\bibitem{2} R. Cooper, D. Rajabhandharaks, R. T. McDonald, M. A. Neumann, and
-C. A. Kitts, ``Initial study of multirobot adaptive
-navigation for exploring environmental vector fields,'' in \textit{Proc. IEEE
-Aerosp. Conf.}, Mar. 2019, pp. 1--10.
-
-\bibitem{3} C. Waight and C. Kitts, ``A functional indoor testbed for
-multirobot adaptive navigation in vector field environments,'' in
-\textit{Proc. ASME Int. Design Eng. Tech. Conf. Comput. Inf. Eng. Conf.},
-Aug. 2025, vol. 89251, p. V005T08A030.
-
-\bibitem{4} P. \"{O}gren, E. Fiorelli, and N. E. Leonard, ``Cooperative control
-of mobile sensor networks: Adaptive gradient climbing in a distributed
-environment,'' \textit{IEEE Trans. Autom. Control}, vol. 49, no. 8,
-pp. 1292--1302, 2004.
-
-\bibitem{5} C. Waight and C. A. Kitts, ``Adaptive navigation of multirobot
-systems to critical points in 2D vector fields in simulation and
-experiment,'' submitted for publication.
-
-\bibitem{6} L. Bri\~{n}\'{o}n-Arranz, A. Renzaglia, and L. Schenato,
-``Multirobot symmetric formations for gradient and Hessian estimation with
-application to source seeking,'' \textit{IEEE Trans. Robot.}, vol. 35, no. 3,
-pp. 782--789, 2019.
-
-\bibitem{7} R. T. McDonald, C. A. Kitts, and M. A. Neumann, ``Experimental
-implementation and verification of scalar field ridge, trench, and saddle point
-maneuvers using multirobot adaptive navigation,'' \textit{IEEE Access}, vol. 7,
-pp. 62950--62961, 2019.
-
-\bibitem{8} R. T. McDonald, M. Condino, M. A. Neumann, and C. A. Kitts,
-``Navigation of scalar fronts with multirobot clusters in simulation and
-experiment,'' \textit{IEEE Syst. J.}, vol. 14, no. 3, pp. 3755--3766, 2020.
-
-\bibitem{9} S. C. Shadden, F. Lekien, and J. E. Marsden, ``Definition and
-properties of Lagrangian coherent structures from finite-time Lyapunov
-exponents in two-dimensional aperiodic flows,'' \textit{Physica D}, vol. 212,
-no. 3--4, pp. 271--304, 2005.
-
-\bibitem{10} M. Michini, M. A. Hsieh, E. Forgoston, and I. B. Schwartz,
-``Robotic tracking of coherent structures in flows,'' \textit{IEEE Trans.
-Robot.}, vol. 30, no. 3, pp. 593--603, 2014.
-
-\bibitem{11} D. Kularatne and M. A. Hsieh, ``Tracking attracting manifolds in
-flows,'' \textit{Auton. Robots}, vol. 41, no. 8, pp. 1575--1588, 2017.
-
-\bibitem{12} M. Serra et al., ``Search and rescue at sea aided by hidden flow
-structures,'' \textit{Nat. Commun.}, vol. 11, no. 1, p. 2525, 2020.
-
-\bibitem{13} M. Serra and G. Haller, ``Objective Eulerian coherent
-structures,'' \textit{Chaos}, vol. 26, no. 5, p. 053110, 2016.
-
-\bibitem{14} P. J. Nolan, M. Serra, and S. D. Ross, ``Finite-time Lyapunov
-exponents in the instantaneous limit and material transport,''
-\textit{Nonlinear Dyn.}, vol. 100, no. 4, pp. 3825--3852, 2020.
-
-\bibitem{15} P. J. Nolan, H. G. McClelland, C. A. Woolsey, and S. D. Ross, ``A
-method for detecting atmospheric Lagrangian coherent structures using a single
-fixed-wing unmanned aircraft system,'' \textit{Sensors}, vol. 19, no. 7,
-p. 1607, 2019.
-
-\bibitem{16} N. A. Pelland, J. S. Bennett, J. M. Steinberg, and
+\bibitem{3} N. A. Pelland, J. S. Bennett, J. M. Steinberg, and
 C. C. Eriksen, ``Automated glider tracking of a California Undercurrent eddy
 using the extended Kalman filter,'' \textit{J. Atmos. Ocean. Technol.},
 vol. 35, no. 11, pp. 2241--2264, 2018.
 
-\bibitem{17} Y. Zhang, M. A. Godin, J. G. Bellingham, and J. P. Ryan, ``Using
+\bibitem{4} Y. Zhang, M. A. Godin, J. G. Bellingham, and J. P. Ryan, ``Using
 an autonomous underwater vehicle to track a coastal upwelling front,''
 \textit{IEEE J. Ocean. Eng.}, vol. 37, no. 3, pp. 338--347, 2012.
 
-\bibitem{18} S. McCammon et al., ``Ocean front detection and tracking using a
+\bibitem{5} S. McCammon et al., ``Ocean front detection and tracking using a
 team of heterogeneous marine vehicles,'' \textit{J. Field Robot.}, vol. 38,
 no. 6, pp. 854--881, 2021.
 
-\bibitem{19} E. A. D'Asaro et al., ``Ocean convergence and the dispersion of
-flotsam,'' \textit{Proc. Nat. Acad. Sci. USA}, vol. 115, no. 6,
-pp. 1162--1167, 2018.
-
-\bibitem{20} S. Essink, V. Hormann, L. R. Centurioni, and A. Mahadevan, ``On
+\bibitem{6} S. Essink, V. Hormann, L. R. Centurioni, and A. Mahadevan, ``On
 characterizing ocean kinematics from surface drifters,'' \textit{J. Atmos.
 Ocean. Technol.}, vol. 39, no. 8, pp. 1183--1198, 2022.
 
-\bibitem{21} L. Bos, ``On certain configurations of points in $\mathbb{R}^n$
-which are unisolvent for polynomial interpolation,'' \textit{J. Approx.
-Theory}, vol. 64, no. 3, pp. 271--280, 1991.
+\bibitem{7} S. C. Shadden, F. Lekien, and J. E. Marsden, ``Definition and
+properties of Lagrangian coherent structures from finite-time Lyapunov
+exponents in two-dimensional aperiodic flows,'' \textit{Physica D}, vol. 212,
+no. 3--4, pp. 271--304, 2005.
+
+\bibitem{8} M. Michini, M. A. Hsieh, E. Forgoston, and I. B. Schwartz,
+``Robotic tracking of coherent structures in flows,'' \textit{IEEE Trans.
+Robot.}, vol. 30, no. 3, pp. 593--603, 2014.
+
+\bibitem{9} D. Kularatne and M. A. Hsieh, ``Tracking attracting manifolds in
+flows,'' \textit{Auton. Robots}, vol. 41, no. 8, pp. 1575--1588, 2017.
+
+\bibitem{10} M. Serra et al., ``Search and rescue at sea aided by hidden flow
+structures,'' \textit{Nat. Commun.}, vol. 11, no. 1, p. 2525, 2020.
+
+\bibitem{11} M. Serra and G. Haller, ``Objective Eulerian coherent
+structures,'' \textit{Chaos}, vol. 26, no. 5, p. 053110, 2016.
+
+\bibitem{12} P. J. Nolan, M. Serra, and S. D. Ross, ``Finite-time Lyapunov
+exponents in the instantaneous limit and material transport,''
+\textit{Nonlinear Dyn.}, vol. 100, no. 4, pp. 3825--3852, 2020.
+
+\bibitem{13} P. J. Nolan, H. G. McClelland, C. A. Woolsey, and S. D. Ross, ``A
+method for detecting atmospheric Lagrangian coherent structures using a single
+fixed-wing unmanned aircraft system,'' \textit{Sensors}, vol. 19, no. 7,
+p. 1607, 2019.
+
+\bibitem{14} R. Cooper, D. Rajabhandharaks, R. T. McDonald, M. A. Neumann, and
+C. A. Kitts, ``Initial study of multirobot adaptive
+navigation for exploring environmental vector fields,'' in \textit{Proc. IEEE
+Aerosp. Conf.}, Mar. 2019, pp. 1--10.
+
+\bibitem{15} C. Waight and C. Kitts, ``A functional indoor testbed for
+multirobot adaptive navigation in vector field environments,'' in
+\textit{Proc. ASME Int. Design Eng. Tech. Conf. Comput. Inf. Eng. Conf.},
+Aug. 2025, vol. 89251, p. V005T08A030.
+
+\bibitem{16} P. \"{O}gren, E. Fiorelli, and N. E. Leonard, ``Cooperative control
+of mobile sensor networks: Adaptive gradient climbing in a distributed
+environment,'' \textit{IEEE Trans. Autom. Control}, vol. 49, no. 8,
+pp. 1292--1302, 2004.
+
+\bibitem{17} L. Bri\~{n}\'{o}n-Arranz, A. Renzaglia, and L. Schenato,
+``Multirobot symmetric formations for gradient and Hessian estimation with
+application to source seeking,'' \textit{IEEE Trans. Robot.}, vol. 35, no. 3,
+pp. 782--789, 2019.
+
+\bibitem{18} R. T. McDonald, C. A. Kitts, and M. A. Neumann, ``Experimental
+implementation and verification of scalar field ridge, trench, and saddle point
+maneuvers using multirobot adaptive navigation,'' \textit{IEEE Access}, vol. 7,
+pp. 62950--62961, 2019.
+
+\bibitem{19} R. T. McDonald, M. Condino, M. A. Neumann, and C. A. Kitts,
+``Navigation of scalar fronts with multirobot clusters in simulation and
+experiment,'' \textit{IEEE Syst. J.}, vol. 14, no. 3, pp. 3755--3766, 2020.
+
+\bibitem{20} C. Waight and C. A. Kitts, ``Adaptive navigation of multirobot
+systems to critical points in 2D vector fields in simulation and
+experiment,'' submitted for publication.
+
+\bibitem{21} C. Waight and C. A. Kitts, ``Second-order cooperative field
+estimation and tracking of coherent flow structures using multirobot
+systems,'' unpublished.
 
 \bibitem{22} P. G. Saffman, \textit{Vortex Dynamics}. Cambridge, U.K.:
 Cambridge Univ. Press, 1992.
 
-\bibitem{23} C. A. Kitts and I. Mas, ``Cluster space specification and control
+\bibitem{23} L. Bos, ``On certain configurations of points in $\mathbb{R}^n$
+which are unisolvent for polynomial interpolation,'' \textit{J. Approx.
+Theory}, vol. 64, no. 3, pp. 271--280, 1991.
+
+\bibitem{24} A. Ghaffari, M. Krsti\'{c}, and D. Ne\v{s}i\'{c}, ``Multivariable
+Newton-based extremum seeking,'' \textit{Automatica}, vol. 48, no. 8,
+pp. 1759--1767, 2012.
+
+\bibitem{25} C. A. Kitts and I. Mas, ``Cluster space specification and control
 of mobile multirobot systems,'' \textit{IEEE/ASME Trans. Mechatronics},
 vol. 14, no. 2, pp. 207--218, 2009.
 

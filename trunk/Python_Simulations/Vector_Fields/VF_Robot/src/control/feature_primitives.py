@@ -1,5 +1,6 @@
 """
-Peak and ridge primitives on a polynomial fit of the flow.
+Locate a peak or a ridge with a polynomial fit of the flow, then go to it, orbit it,
+or hold a distance from it.
 
 Every feature is where some quantity m is largest:
 
@@ -7,28 +8,32 @@ Every feature is where some quantity m is largest:
   "convergence"  m = -divergence    a convergence front is a ridge
   "compression"  m = -s1            a separatrix is a ridge that ends at a peak
 
-The step to the feature is e = slope / curvature, at most rho long. The width of
-a feature is L, with L^2 = m / curvature. Ten robots fit a cubic and measure the
-curvature. Six robots fit a quadratic, which has none, so they are given L and
-use the curvature m / L^2.
+Near a feature of width L, ln m is a parabola with downward curvature 1/L^2, so the
+distance to the feature is slope / curvature of ln m. Ten robots fit a cubic and
+measure the curvature. Six robots fit a quadratic, which has none, so they are given L.
 
-  eddy_step        peak law on spin
-  front_step       ridge law on convergence
-  separatrix_step  ridge law on compression, then the peak law at its end
+  locate_peak, locate_ridge   direction n, distance eta, and curvature q = 1/L^2
+  approach                    velocity that closes eta to a standoff distance
+  eddy_step                   attract to or orbit a peak of spin
+  front_step                  ride a ridge of convergence, on it or beside it
+  separatrix_step             ride a ridge of compression, then hold the peak at its end
 
-Each takes a cluster and returns the centroid velocity. Every command depends only
-on the current readings and robot positions: nothing is averaged or remembered. A
-ten-robot cluster that has radius_limits = (smallest, largest) also sizes itself to
-the width it measures.
+Each step takes a cluster and returns the centroid velocity. Every command depends only
+on the current readings and robot positions: nothing is averaged or remembered, and the
+formation keeps its size. The version behind ten_robot_paper_r1.tex, which also resized
+the formation, is at commit fdd4503.
 """
 import numpy as np
 
 from .cubic_primitives import (cubic_basis, divergence_derivatives, fitted_flow,
-                               newton_distance, s1_derivatives, vorticity_derivatives)
+                               s1_derivatives, vorticity_derivatives)
 
-RESIZE_SPEED = 0.03      # m/s, fastest change of the formation radius
 COAST = 1 / 3            # share of rho within which the zero of s1 is coasted over
 
+
+# -----------------------------------------------------------------------
+# Estimation
+# -----------------------------------------------------------------------
 
 def fit(cluster):
     """
@@ -59,88 +64,100 @@ def measure(theta_u, theta_v, quantity):
     return sign * w, sign * g, sign * H
 
 
-def peak_error(m, g, H, rho, width=None):
-    """Offset to the peak of m and the mean curvature used for it."""
-    curvature = -np.trace(H) / 2 if width is None else m / width**2
+def log_curvature(m, g, H):
+    """Downward curvature matrix of ln m. Where m <= 0 only its axes are used."""
+    return np.outer(g, g) / m**2 - H / m if m > 0 else -H
+
+
+def distance(m, slope, q):
+    """
+    Newton step on ln m. Noise can make q negative, and its magnitude keeps the step
+    uphill. Infinite where m <= 0, since the feature is then out of reach of the fit.
+    """
+    return slope / max(m * abs(q), 1e-12) if m > 0 else np.inf
+
+
+def locate_peak(m, g, H, width=None):
+    """Uphill direction n, distance eta to the peak, and curvature q of ln m."""
     slope = np.linalg.norm(g)
-    return newton_distance(slope, curvature, rho) * g / max(slope, 1e-12), curvature
+    q = np.trace(log_curvature(m, g, H)) / 2 if width is None else 1 / width**2
+    return g / max(slope, 1e-12), distance(m, slope, q), q
 
 
-def ridge_error(m, g, H, n, rho, width=None):
-    """Offset along the unit normal n to the ridge of m and the curvature used for it."""
-    curvature = -(n @ H @ n) if width is None else m / width**2
-    return newton_distance(n @ g, curvature, rho) * n, curvature
+def locate_ridge(m, g, H, n=None, width=None):
+    """The same for a ridge. Its normal n is the axis of largest curvature unless given."""
+    A = log_curvature(m, g, H)
+    if n is None:
+        lam, W = np.linalg.eigh(A)
+        n = W[:, np.argmax(np.abs(lam))]
+    if n @ g < 0:
+        n = -n
+    q = n @ A @ n if width is None else 1 / width**2
+    return n, distance(m, n @ g, q), q
 
 
-def inside(m, slope, curvature, rho):
-    """True when m has a peak or ridge there and it lies within the footprint."""
-    return bool(m > 0 and curvature > 0 and abs(slope) < rho * curvature)
+# -----------------------------------------------------------------------
+# Control
+# -----------------------------------------------------------------------
 
-
-def resize(cluster, m, curvature):
+def approach(theta_u, theta_v, rho, n, eta, k, standoff=0.0):
     """
-    Move the formation radius toward the width in the current fit, sqrt(m / curvature),
-    slowly enough that no robot reaches its speed limit. The target is set from the
-    present radius every cycle, so past readings act only through where the robots are.
-    A fit with no peak or ridge asks for the largest radius.
+    k (eta - standoff) n, at most k rho, and the fitted flow at the feature, which is
+    the current that carries it. Returns the two terms.
     """
-    limits = getattr(cluster, "radius_limits", None)
-    if limits is None:
-        return
-    width = np.sqrt(m / curvature) if m > 0 and curvature > 0 else limits[1]
-    radius = cluster.get_radius()
-    rate = np.clip(np.clip(width, *limits) - radius, -RESIZE_SPEED, RESIZE_SPEED)
-    cluster.set_radius(radius + rate / cluster.position_gain)
+    closing = k * np.clip(eta - standoff, -rho, rho) * n
+    return closing, fitted_flow(theta_u, theta_v, min(eta, rho) * n)
 
 
-def eddy_step(cluster, k=1.0, width=None):
-    """p_c_dot = k e + v_hat(p_c + e)."""
+def along_flow(n, flow):
+    """Unit vector perpendicular to n that agrees with the flow."""
+    t = np.array([n[1], -n[0]])
+    return t if t @ flow >= 0 else -t
+
+
+def eddy_step(cluster, k=1.0, standoff=0.0, orbit_speed=0.0, width=None):
+    """Attract to the eddy center, or orbit it at the standoff (counterclockwise if speed > 0)."""
     theta_u, theta_v, rho = fit(cluster)
     m, g, H = measure(theta_u, theta_v, "spin")
-    e, curvature = peak_error(m, g, H, rho, width)
-    resize(cluster, m, curvature)
-    return tuple(k * e + fitted_flow(theta_u, theta_v, e))
+    n, eta, _ = locate_peak(m, g, H, width)
+    closing, current = approach(theta_u, theta_v, rho, n, eta, k, standoff)
+    return tuple(closing + current + orbit_speed * np.array([n[1], -n[0]]))
 
 
-def front_step(cluster, k=1.0, ride_speed=0.05, width=None):
-    """p_c_dot = k e + v_hat(p_c + e), plus the ride once the front is found."""
+def front_step(cluster, k=1.0, ride_speed=0.05, standoff=0.0, width=None):
+    """Attract to the front, or to a line beside it, and ride along once it is in reach."""
     theta_u, theta_v, rho = fit(cluster)
     m, g, H = measure(theta_u, theta_v, "convergence")
-    if width is None:        # normal: the direction in which m curves most
-        lam, W = np.linalg.eigh(H)
-        n = W[:, np.argmax(np.abs(lam))]
-    else:                    # a quadratic fit has no curvature, so use the compressive axis
-        n = s1_derivatives(theta_u, theta_v)[3][:, 0]
-    e, curvature = ridge_error(m, g, H, n, rho, width)
-    found = inside(m, n @ g, curvature, rho)
-    resize(cluster, m, -np.trace(H))     # noise inflates the largest eigenvalue, not the trace
-    flow = fitted_flow(theta_u, theta_v, e)
-    along = np.array([-n[1], n[0]])
-    if along @ flow < 0:
-        along = -along
-    return tuple(k * e + flow + ride_speed * found * along)
+    # A quadratic fit has no curvature to give the normal, so it uses the compressive axis.
+    n = None if width is None else s1_derivatives(theta_u, theta_v)[3][:, 0]
+    n, eta, _ = locate_ridge(m, g, H, n, width)
+    closing, current = approach(theta_u, theta_v, rho, n, eta, k, standoff)
+    return tuple(closing + current + ride_speed * (eta < rho) * along_flow(n, current))
 
 
 def separatrix_step(cluster, k=1.0, ride_speed=0.05, width=None):
     """
-    Ridge law on compression until the peak at its end is inside the footprint,
-    then the peak law. The normal is the strain axis along which m changes less.
+    Ride the ridge of compression until the peak at its end is inside the footprint,
+    then hold the peak. The normal is the strain axis along which m changes less.
     """
     theta_u, theta_v, rho = fit(cluster)
     m, g, H = measure(theta_u, theta_v, "compression")
-    e, curvature = peak_error(m, g, H, rho, width)
-    dome = width is not None or np.all(np.linalg.eigvalsh(H) < 0)
-    if dome and inside(m, np.linalg.norm(g), curvature, rho):
-        return tuple(k * e + fitted_flow(theta_u, theta_v, e))
+    n, eta, _ = locate_peak(m, g, H, width)
+    # m falls to zero along this ridge, where ln m has no parabola. The test for the peak
+    # therefore uses the curvature of m itself, which places a distant peak too far, not too near.
+    if width is None:
+        dome = np.all(np.linalg.eigvalsh(H) < 0)
+        peak_inside = m > 0 and dome and np.linalg.norm(g) < -rho * np.trace(H) / 2
+    else:
+        peak_inside = eta < rho
+    if peak_inside:
+        return tuple(sum(approach(theta_u, theta_v, rho, n, eta, k)))
 
     E = s1_derivatives(theta_u, theta_v)[3]
     changes = np.abs(E.T @ g)
-    n, along = E[:, np.argmin(changes)], E[:, np.argmax(changes)]
+    n, eta, _ = locate_ridge(m, g, H, E[:, np.argmin(changes)], width)
     if m < COAST * rho * np.linalg.norm(g):      # near the zero of s1 the axes are unreliable
-        e = np.zeros(2)
-    else:
-        e, _ = ridge_error(m, g, H, n, rho, width)
-    if along @ (theta_u[0], theta_v[0]) < 0:
-        along = -along
-    flow = fitted_flow(theta_u, theta_v, e)
-    return tuple(k * e + (flow @ n) * n + ride_speed * along)
+        eta = 0.0
+    along = along_flow(n, np.array([theta_u[0], theta_v[0]]))
+    closing, flow = approach(theta_u, theta_v, rho, n, eta, k)
+    return tuple(closing + (flow @ n) * n + ride_speed * along)

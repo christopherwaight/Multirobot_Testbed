@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 PAPER_DIR = Path(__file__).resolve().parents[1]
 VFR_ROOT = PAPER_DIR.parents[1] / "trunk/Python_Simulations/Vector_Fields/VF_Robot"
@@ -36,6 +37,14 @@ def place_robots():
                      H[3], H[2], T[1],      # triple, lower left
                      T[0], H[1],            # pair, upper left
                      H[0], H[6]])           # pair, top
+
+
+def load_positions():
+    """Robot positions from the formation file."""
+    f = yaml.safe_load(YAML_PATH.read_text())["formation"]
+    kin = ClusterOfClustersKinematics(TreeParser.parse(f["config_tree"]))
+    pos = kin.inverse_kinematics({name: f[name] for name in kin.state_vars})
+    return np.array([pos[i] for i in range(1, 11)])
 
 
 def main():

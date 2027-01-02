@@ -14,8 +14,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import yaml
 
-from fig_formation import BLUE, GRAY, INK, ORANGE, load_positions
-from make_formation import PAPER_DIR, YAML_PATH
+from fig_results import BLUE, INK, ORANGE, save
+from make_formation import YAML_PATH, load_positions
 
 LEVEL = "#4a3aa7"          # lines between subcluster centers
 
@@ -101,9 +101,8 @@ def main():
     ax.set_xlim(-0.32, 0.32)
     ax.set_ylim(-0.30, 0.33)
     ax.axis("off")
-    for ext in ("pdf", "png"):
-        fig.savefig(PAPER_DIR / f"figures/cluster_variables.{ext}", dpi=300,
-                    bbox_inches="tight", pad_inches=0.02)
+    fig.subplots_adjust(0, 0, 1, 1)
+    save(fig, "cluster_variables")
 
 
 if __name__ == "__main__":
